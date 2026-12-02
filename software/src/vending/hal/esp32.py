@@ -10,7 +10,7 @@ from typing import Protocol
 
 from vending.hal.interfaces import CarouselStatus, Event, HalError
 
-SUPPORTED_PROTO = 1
+SUPPORTED_PROTO = 2
 # keyword after "OK" for each command; anything else is a reply to some other request
 REPLY = {"PING": "PONG", "CFG": "CFG", "HOME": "AT", "GOTO": "AT", "JOG": "POS", "UNLOCK": "UNLOCKING",
          "LOCK": "LOCKED", "STATUS": "STATUS", "CLEAR": "CLEARED", "DISABLE": "DISABLED"}
@@ -192,6 +192,7 @@ class Esp32Carousel:
             locks_active=tuple(c == "1" for c in kv["locks"]),
             door_closed=kv["door"] == "1",
             configured=kv["cfg"] == "1",
+            supply_mv=int(kv["v24"]),
         )
 
     def poll_events(self, wait: float = 0.0) -> list[Event]:

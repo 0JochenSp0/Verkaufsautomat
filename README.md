@@ -9,7 +9,7 @@ Diese Seite gibt einen Überblick mit den technischen Eckdaten und den bekannten
 ## So kauft man
 
 1. **Taster drücken:** **A** für Eier, **B** für Honig, darunter **Abbruch**.
-2. **Mit dem Handy bezahlen:** Das Display zeigt Produkt, Preis (bei Honig auch €/kg) und einen QR-Code. QR-Code scannen und in PayPal freigeben. Dafür bleiben 3 Minuten.
+2. **Mit dem Handy bezahlen:** Das Display zeigt Produkt, Preis (bei Honig auch €/kg) und einen QR-Code. QR-Code scannen und in PayPal freigeben. Dafür bleiben 5 Minuten.
 3. **Ware entnehmen:** Der Automat dreht das Fach vor die Klappe und entriegelt nur diese eine Klappe. Klappe öffnen, Ware nehmen, Klappe zufallen lassen.
 
 **Abbruch** oder der andere Produkttaster beenden den Kauf. Abgebucht wird dann nichts.
@@ -43,7 +43,7 @@ Diese Seite gibt einen Überblick mit den technischen Eckdaten und den bekannten
 
 ```
 Taster A/B → Fach wählen (Eier: ältestes Legedatum zuerst)
-  → PayPal-Order anlegen (Orders API v2), QR mit Freigabelink, Countdown 3 min
+  → PayPal-Order anlegen (Orders API v2), QR mit Freigabelink, Countdown 5 min
   → Status alle 2 s abfragen, bis der Kunde freigegeben hat
   → Karussell fahren, ESP32 bestätigt das Fach per Index-Sensor
   → erst jetzt Geld einziehen (Capture)
@@ -97,7 +97,7 @@ Checklisten: [`docs/milestones.md`](docs/milestones.md). Teilelisten: [`docs/bom
 Aus der Machbarkeitsprüfung vom 23.11.2026. Noch nicht entschieden, Einzelheiten in [`docs/milestones.md`](docs/milestones.md#offene-punkte-aus-der-machbarkeitsprüfung-2026-11-23).
 
 - ⚠️ **Wirtschaftlichkeit:** 12 Fächer ergeben eine kleine Füllung. Die PayPal-Gebühr (Größenordnung ≈ 2,99 % + 0,39 €, Konditionen prüfen) liegt bei 3 € bei ≈ 16 %. Bei einer Rückerstattung bleibt die Fixgebühr verloren. Kaufen kann nur, wer PayPal hat. 🔶 Vorschlag: Honig-Ebenen mit 8 Fächern à 45° und Eier-Ebenen mit 4 Fächern auf einem gemeinsamen 45°-Raster, das ergibt bis zu 20 Fächer.
-- ⚠️ **Klappe und Ausstoßfeder:** Die Feder öffnet die Klappe beim Entriegeln 5 mm, der Reed meldet dann sofort „offen“. Die Rückerstattung bei „nie geöffnet“ greift so nie. Eine angelehnte Klappe blockiert jede Fahrt. Abhilfe: Schaltpunkt des Reed bei 15–20 mm, Zeitlimit für offene Klappen.
+- ⚠️ **Klappe und Ausstoßfeder:** Die Feder öffnet die Klappe beim Entriegeln 5 mm, der Reed meldet dann sofort „offen“. Die Rückerstattung bei „nie geöffnet“ greift so nie. Entschieden (2026-12-02): Der Reed schaltet erst bei 15–20 mm, noch nicht am Prüfstand bestätigt. Eine angelehnte Klappe blockiert jede Fahrt. Abhilfe: Schaltpunkt des Reed bei 15–20 mm, Zeitlimit für offene Klappen.
 - ⚠️ **Kälte-Alarm:** Die Regel „Luft < 9 °C bei Relais aus“ soll ein klebendes Relais erkennen, löst aber jeden Wintertag aus. Vorschlag: Hilfskontakt am Schütz als Rückmeldung.
 - ⚠️ **Eier-Fühler:** Er sitzt auf einer Ebene, die Fächer sind aber universal. In einem Kühlschrank ohne Umluft unterscheiden sich die Ebenen um mehrere Kelvin. Ein Umluftlüfter kommt dazu, wenn der 72-h-Test das zeigt.
 - ⚠️ **Winterbetrieb:**

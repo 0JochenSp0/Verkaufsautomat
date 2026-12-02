@@ -15,7 +15,7 @@
 2. **Schlösser sind fail-secure.** Die Software darf nie annehmen, dass „stromlos = offen“ gilt. Jede Entriegelung ist zeitlich begrenzt.
 3. **Journal vor Aktion:** Jeder Zustandswechsel eines Kaufs wird in SQLite geschrieben, *bevor* die Aktion ausgeführt wird. Die Recovery beim Boot liest dieses Journal.
 4. **Im Zweifel zugunsten des Kunden:** Bezahlt, aber nicht nachweislich ausgegeben, heißt Rückerstattung plus Meldung an den Betreiber.
-5. Verkauf ist nur möglich bei synchronisierter Uhrzeit, referenziertem Karussell, 24 V im Fenster (ESP32 misst, geplant M1) und ohne aktiven Fehler.
+5. Verkauf ist nur möglich bei synchronisierter Uhrzeit, referenziertem Karussell, 24 V im Fenster (ESP32 misst `v24`, `MotionService.ready()` prüft) und ohne aktiven Fehler.
 6. Die 230-V-Seite wird nur dokumentiert. Die Abnahme macht eine Elektrofachkraft. Netz- und Kleinspannung liegen in getrennten Gehäusen.
 
 ## Konventionen

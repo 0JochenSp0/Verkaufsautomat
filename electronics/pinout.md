@@ -17,7 +17,7 @@ Entscheidung und Begründung: ADR 0007, Anbindung an den Pi über USB: ADR 0012.
 | GPIO4 / GPIO18 / GPIO19 | Schloss 1–3 (MOSFET-Gate) | out | **10 kΩ Pull-down**, damit das Schloss bei Reset, im Bootloader und beim Flashen zu bleibt |
 | GPIO21 / GPIO22 / GPIO23 | Reed Klappe 1–3 | in, Pull-up | geschlossen = low, RC-Filter 1 kΩ/100 nF, TVS |
 | GPIO13 | Türkontakt Haupttür | in, Pull-up | geschlossen = low |
-| GPIO35 | 24-V-Messung (geplant, M1) | in (ADC1) | Teiler 100 kΩ/10 kΩ + 100 nF, 30 V → 2,73 V bei 11 dB. Reiner Eingang ohne Pull |
+| GPIO35 | 24-V-Messung | in (ADC1) | Teiler 100 kΩ/10 kΩ + 100 nF, 30 V → 2,73 V bei 11 dB. Reiner Eingang ohne Pull |
 | GPIO2 | LED (onboard) | out | Lebenszeichen. Strapping-Pin, keine externe Last anschließen |
 
 **Nicht belegen:** GPIO5, 12, 14 und 15 (Strapping-Pins bzw. Signale beim Booten; GPIO12 high beim Reset → falsche Flash-Spannung) und GPIO6–11 (interner Flash).

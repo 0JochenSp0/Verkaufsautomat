@@ -41,7 +41,7 @@ Stand: 2026-11-22 (Verschlankung, siehe `milestones.md`). Herleitung und Begrün
 | Q2 | Innenmaße (Breite, Tiefe ohne Verdampferabstand, Höhe) | Betreiber | Endgültige Sektorzahl |
 | Q3 | Schachtelmaße (10er/18er) und Glastyp (DIB / TO82) | Betreiber | Endgültige Sektorzahl |
 | Q4 | Ist ein RCD 30 mA am Standort vorhanden? Wer ist die Elektrofachkraft? | Betreiber | M3 |
-| Q5 | Benachrichtigungskanal (E-Mail, ntfy, Telegram) | Betreiber | M2 |
+| Q5 | ~~Benachrichtigungskanal (E-Mail, ntfy, Telegram)~~ Entschieden 2026-12-02: Telegram-Bot, Token und Chat-ID in `data/secrets.env`. | Betreiber | – |
 | Q6 | Preise, Gebühren des PayPal-Geschäftskontos | Betreiber | M4 |
 | Q7 | Fallen Wachteln unter die Kleinmengenregel (< 350 Legehennen)? Registrierung? | Veterinäramt / Lebensmittelüberwachung | M4 |
 | Q8 | ~~Eier im Winter mit Innenraumheizung anbieten?~~ Entschieden 2026-11-22: nein, im Winter nur Honig. | Betreiber | – |

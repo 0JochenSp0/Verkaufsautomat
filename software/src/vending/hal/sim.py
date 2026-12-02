@@ -46,6 +46,7 @@ class FakeMechanics:
         self.locks = [False] * levels
         self.flaps = [True] * levels       # True = closed
         self.door = True
+        self.supply = 24000                # mV
         self.blocked = False
         self.stall_after: int | None = None
         self.slip_steps = 0
@@ -84,6 +85,9 @@ class FakeMechanics:
 
     def door_closed(self) -> bool:
         return self.door
+
+    def supply_mv(self) -> int:
+        return self.supply
 
     def move(self, delta: int, speed: int, accel: int, stop_when=None):
         moved, reason = self._move(delta, stop_when)

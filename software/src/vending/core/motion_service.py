@@ -38,7 +38,9 @@ class MotionService:
     def connect(self) -> None:
         """Verify protocol, push configuration. Call after every (re)connect / ESP32 reset."""
         self.d.ping()
+        self.d.configure({"done": 0})        # an aborted connect() must not look configured
         self.d.configure(self.cfg.esp32_settings())
+        self.d.configure({"done": 1})
 
     def start_keepalive(self) -> None:
         if self._ka_thread:
@@ -64,6 +66,13 @@ class MotionService:
     # -- operations --
     def status(self) -> CarouselStatus:
         return self.d.status()
+
+    def ready(self) -> bool:
+        """Hardware part of the sale release (safety rule 5)."""
+        st = self.d.status()
+        return (st.configured and st.homed and st.fault == "NONE"
+                and all(st.flaps_closed) and st.door_closed
+                and self.cfg.supply_min_mv <= st.supply_mv <= self.cfg.supply_max_mv)
 
     def ensure_homed(self) -> None:
         st = self.d.status()

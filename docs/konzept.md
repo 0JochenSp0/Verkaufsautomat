@@ -44,7 +44,7 @@ Markierungen: ⚠️ = Risiko, 🔶 = abweichende Meinung bzw. Empfehlung gegen 
 - Innenmaße, Schachtelmaße (10er oder 18er?), Glastyp (DIB-Glas oder TO82).
 - Ist am Standort ein FI/RCD 30 mA vorhanden?
 - Wer übernimmt die 230-V-Installation (Elektrofachkraft)?
-- Benachrichtigungskanal: E-Mail, ntfy oder Telegram.
+- Benachrichtigungskanal: Telegram (entschieden 2026-12-02).
 - Preise.
 - Anzahl der Wachteln, relevant für die Kleinmengengrenze.
 
@@ -177,7 +177,7 @@ Pi 3B direkt: 1-Wire DS18B20 (Innen Eier-Ebene, Innen Luft, Elektronikfach, Auß
 Kunde      Pi                                  PayPal
  │ wählt ─▶ prüft Sektor frei/Temp ok, reserviert (DB: RESERVED)
  │          POST /v2/checkout/orders ─────────▶ order_id, approve-Link
- │ ◀─ QR(approve-Link), Countdown 3 min (DB: ORDER_CREATED)
+ │ ◀─ QR(approve-Link), Countdown 5 min (DB: ORDER_CREATED)
  │ scannt, zahlt am Handy ───────────────────▶ status APPROVED
  │          Polling GET /orders/{id} alle 2 s ◀─ APPROVED
  │          Karussell fahren + Index prüfen (DB: POSITIONED)
@@ -192,7 +192,7 @@ Kunde      Pi                                  PayPal
 | Abbruch-Taste oder QR-Timeout | Keine Capture, Reservierung aufheben. Die Order verfällt bei PayPal, Kosten entstehen nicht. |
 | Positionierung scheitert (Blockade) | Keine Capture, FAULT, Sektor gesperrt, Meldung an den Betreiber. |
 | Capture schlägt fehl oder ist unklar (Netzwerk) | Status erneut abfragen und idempotent wiederholen (PayPal-Request-Id). Danach entweder freigeben oder nicht. |
-| Bezahlt, Klappe wird nicht in 2 min geöffnet | Wieder verriegeln, **automatische Rückerstattung** (`POST /v2/payments/captures/{id}/refund`), Meldung an den Betreiber. |
+| Bezahlt, Klappe wird nicht in 60 s geöffnet (`unlock_max_s`) | Wieder verriegeln, **automatische Rückerstattung** (`POST /v2/payments/captures/{id}/refund`), Meldung an den Betreiber. |
 | Bezahlt, Schloss- oder Sensorfehler | Rückerstattung, Ebene sperren, Meldung an den Betreiber. |
 | Stromausfall | Die Schlösser bleiben zu (fail-secure). Beim Booten liest die Recovery offene Journaleinträge und fragt den Order-Status ab. Bei COMPLETED ohne „Klappe geöffnet“ wird zurückerstattet. Bei „Klappe war offen“ gilt die Ware als ausgegeben und wird zur Prüfung an den Betreiber gemeldet. Bei APPROVED wird nicht gecaptured, die Order verfällt. |
 | Pi hinter NAT | **Nur Polling**, ausschließlich ausgehend über HTTPS. Ein Tunnel oder Webhook ist nicht nötig. Webhooks sind optional später über einen Tunnel, nur als Zusatz. |

@@ -1,4 +1,4 @@
-# Protokoll Pi ↔ ESP32 (v1)
+# Protokoll Pi ↔ ESP32 (v2)
 
 UART 115200 8N1, ASCII, eine Zeile pro Nachricht, Ende `\n`. Der Pi fragt, der ESP32 antwortet mit genau **einer** Zeile `OK …` oder `ERR <code> …`. Asynchrone Ereignisse kommen jederzeit als `EVT …`, auch zwischen Anfrage und Antwort.
 
@@ -20,7 +20,8 @@ Implementierung: `software/firmware/esp32/carousel_fw/protocol.py` (ESP32), `sof
 | `JOG <steps>` | `OK POS <pos>` | Service/Kalibrierung: fährt rohe Schritte (\|steps\| ≤ `steps_per_rev`), Referenz bleibt, Sektor wird −1 (kein `UNLOCK` bis zum nächsten `GOTO`). Stall → Fault |
 | `UNLOCK <level> <s>` | `OK UNLOCKING <level> <s_eff>` | nur positioniert, nur 1 Klappe gleichzeitig, `s` ≤ `unlock_max_s` |
 | `LOCK <level>` | `OK LOCKED <level>` | Solenoid stromlos |
-| `STATUS` | `OK STATUS homed=0/1 sector=<s> pos=<steps> fault=<F> flaps=111 locks=000 door=1` | zusätzlich `cfg=0/1`. flaps/door: 1 = geschlossen. `cfg=0`: seit dem Reset kein `CFG`, der Pi konfiguriert neu (`MotionService.ensure_homed`). Geplant (M1): `v24=<mV>` (GPIO35) |
+| `STATUS` | `OK STATUS homed=0/1 sector=<s> pos=<steps> fault=<F> flaps=111 locks=000 door=1 cfg=0/1 v24=<mV>` | flaps/door: 1 = geschlossen. `cfg=0`: seit dem Reset kein vollständiger Konfigurationssatz (`CFG done 1`), der Pi konfiguriert neu (`MotionService.ensure_homed`). `v24`: 24-V-Schiene an GPIO35. Der ESP32 misst nur, das Fenster (`supply_min_mv`/`supply_max_mv` in `params.json`) prüft der Pi in `MotionService.ready()` |
+| `CFG done 0\|1` | `OK CFG done` | Klammer um den Konfigurationssatz: `0` vor dem ersten, `1` nach dem letzten Wert. Einzelne `CFG` ändern `cfg` nicht |
 | `CLEAR` | `OK CLEARED` | Fehler quittieren (danach `HOME`) |
 | `DISABLE` | `OK DISABLED` | Motor stromlos, Schlösser stromlos, unreferenziert |
 
@@ -42,7 +43,9 @@ Implementierung: `software/firmware/esp32/carousel_fw/protocol.py` (ESP32), `sof
 3. Bei Stall (nach `retries` Wiederholungen, Default 0) oder bei fehlendem Index-Signal: Fault, unreferenziert. Erst `CLEAR` + `HOME` macht wieder fahrbereit.
 4. Bei Heartbeat-Verlust, ESP32-Reset (Hardware-WDT, Brownout, EN), im Bootloader und beim Flashen sind alle Ausgänge low bzw. hochohmig mit Pull-down/Pull-up: Schlösser zu (fail-secure), Motor aus.
 
-Nach jedem Reset meldet sich der ESP32 mit Defaults und `cfg=0`. Der Pi sendet nach jedem (Re)Connect alle `CFG` (`MotionService.connect()`) und erneut, sobald `STATUS` `cfg=0` meldet.
+Nach jedem Reset meldet sich der ESP32 mit Defaults und `cfg=0`. Der Pi sendet nach jedem (Re)Connect alle `CFG` zwischen `CFG done 0` und `CFG done 1` (`MotionService.connect()`) und erneut, sobald `STATUS` `cfg=0` meldet.
+
+**Versionen:** v2 (2026-12-02) ergänzt `CFG done` und `v24`. Der Pi lehnt eine v1-Firmware beim Verbinden mit `PROTO` ab, dann `flash.sh` ausführen.
 
 ## Zuordnung der Antworten (Pi)
 `Esp32Carousel.request()` prüft das Schlüsselwort nach `OK` gegen den Befehl (`GOTO` → `AT`, `UNLOCK` → `UNLOCKING` …, sonst `PROTO`), `goto()` zusätzlich den Sektor (`POSITION`). Nach einem `TIMEOUT` oder `PROTO` schickt der Pi vor dem nächsten Befehl `PING` und verwirft alles bis zum `PONG`. So wird eine verspätete Antwort nie dem nächsten Befehl zugeordnet.

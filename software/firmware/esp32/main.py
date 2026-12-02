@@ -12,7 +12,7 @@ import sys
 import time
 
 import micropython
-from machine import UART, WDT, Pin  # MicroPython
+from machine import ADC, UART, WDT, Pin  # MicroPython
 
 from carousel_fw.machine_logic import Config, Machine
 from carousel_fw.protocol import Dispatcher
@@ -29,6 +29,7 @@ INDEX = Pin(33, Pin.IN, Pin.PULL_UP)       # hall, active low
 LOCKS = [Pin(n, Pin.OUT, value=0) for n in (4, 18, 19)]      # MOSFET gates, high = unlock, 10k pull-down
 FLAPS = [Pin(n, Pin.IN, Pin.PULL_UP) for n in (21, 22, 23)]  # reed, closed = low
 DOOR = Pin(13, Pin.IN, Pin.PULL_UP)        # main door contact, closed = low
+V24 = ADC(Pin(35), atten=ADC.ATTN_11DB)    # 24 V through 100k/10k (input-only pin, ADC1)
 LED = Pin(2, Pin.OUT, value=0)             # onboard LED (strapping pin: LED only, no external load)
 TMC = TMC2209(UART_TMC)                    # registers are written by Machine before every HOME/JOG
 _wdt = None                                # hardware watchdog, created in run()
@@ -60,6 +61,10 @@ class Esp32HW:
 
     def door_closed(self):
         return DOOR.value() == 0
+
+    def supply_mv(self):
+        # divider ratio 11; 16 samples because the ESP32 ADC is noisy
+        return sum(V24.read_uv() for _ in range(16)) * 11 // 16000
 
     def move(self, delta, speed, accel, stop_when=None):
         # shortcut: busy-loop stepping, jitter from FreeRTOS tick/GC; move to esp32.RMT if M1 soak shows lost steps

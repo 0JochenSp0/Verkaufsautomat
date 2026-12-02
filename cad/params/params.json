@@ -61,6 +61,8 @@
   "esp32": {
     "unlock_max_s": 60,
     "hb_timeout_s": 10,
-    "keepalive_s": 2
+    "keepalive_s": 2,
+    "supply_min_mv": 21600,
+    "supply_max_mv": 26400
   }
 }

@@ -25,10 +25,7 @@ class CarouselStatus:
     locks_active: tuple[bool, ...]
     door_closed: bool
     configured: bool           # False = ESP32 was reset and runs on defaults, send CFG again
-
-    @property
-    def ready(self) -> bool:
-        return self.homed and self.fault == "NONE" and all(self.flaps_closed) and self.door_closed
+    supply_mv: int             # 24 V rail
 
 
 @dataclass(frozen=True)

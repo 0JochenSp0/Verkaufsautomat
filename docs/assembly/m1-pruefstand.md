@@ -17,6 +17,7 @@ Ziel: Ein Karussell (mindestens 1 Ebene, besser 3) auf einer Grundplatte, Antrie
 ## 3. Elektronik (nur Kleinspannung)
 Verdrahtung nach [`electronics/pinout.md`](../../electronics/pinout.md). Die Pull-ups und Pull-downs an EN und an den Schloss-Gates nicht vergessen.
 - TMC2209: VM = 24 V (100 µF direkt am Modul), VIO = 3,3 V vom ESP32-DevKit. Motorstrom per UART (`irun` in `tmc2209.py`).
+- 24-V-Messung: 100 kΩ von +24 V nach GPIO35, 10 kΩ und 100 nF von GPIO35 nach GND. ⚠️ Vor dem Anschluss an den ESP32 am Teiler nachmessen (24 V → ca. 2,2 V).
 - Schloss: 24 V → Schloss → MOSFET (Drain), Freilaufdiode parallel zum Schloss.
 
 ## 4. Software
@@ -62,4 +63,5 @@ service> next
 | Selbsthemmung | Bei aktivem Schloss am Karussell drehen | keine Bewegung |
 | Klappe | `unlock 0 10`, öffnen, schließen | Ereignisse OPEN/RELEASED/CLOSED, Falle rastet ein |
 | ⚠️ Fail-secure beim Flashen | Multimeter/Oszi an den Schloss-Gates (GPIO4/18/19) und TMC-EN (GPIO25), dann `flash.sh` und EN-Taster am DevKit | Gates bleiben die ganze Zeit < 0,5 V, EN bleibt high (Motor aus) |
+| 24-V-Messung | Multimeter an 24 V, `status` | `supply_mv` weicht höchstens 0,5 V ab. ⚠️ Der ADC des ESP32 streut je nach Chip, bei größerer Abweichung erst korrigieren |
 | Boot-Rauschen | Nach `flash.sh` die Service-CLI starten, ESP32 per EN-Taster am DevKit resetten | CLI meldet keinen Protokollfehler, `status` funktioniert nach `clear` + `home` |

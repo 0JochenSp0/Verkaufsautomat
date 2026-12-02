@@ -228,14 +228,16 @@ class TimingAndCalibration(unittest.TestCase):
         self.assertTrue(m.homed)
         m.configure("home_offset", "250")
         self.assertFalse(m.homed)
-        self.assertIn("cfg=1", m.status())
+        self.assertIn("cfg=0", m.status())                       # single values do not count
+        m.configure("done", "1")
+        self.assertIn("cfg=1 v24=24000", m.status())
 
 
 class ProtocolTest(unittest.TestCase):
     def test_roundtrip(self):
         m, _, _ = make()
         d = Dispatcher(m)
-        self.assertEqual(d.handle("PING"), "OK PONG 1")
+        self.assertEqual(d.handle("PING"), "OK PONG 2")
         self.assertEqual(d.handle("GOTO 1"), "ERR NOT_HOMED")
         self.assertEqual(d.handle("HOME"), "OK AT 0")
         self.assertEqual(d.handle("GOTO 3"), "OK AT 3")

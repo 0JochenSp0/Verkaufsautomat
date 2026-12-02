@@ -121,7 +121,7 @@ Leistungsbilanz: [`electronics/power-budget.md`](../electronics/power-budget.md)
 | GPIO4/18/19 | Schloss 1–3 (10 kΩ Pull-down) | | GPIO5 / 6 / 13 | Taster A (Eier) / B (Honig) / Abbruch |
 | GPIO21/22/23 | Reed Klappe 1–3 | | GPIO12 / 16 | LED A grün / A rot |
 | GPIO13 | Türkontakt Haupttür | | GPIO20 / 21 | LED B grün / B rot |
-| GPIO35 | 24-V-Messung (geplant, M1) | | GPIO26 | Schlüsselschalter Service |
+| GPIO35 | 24-V-Messung | | GPIO26 | Schlüsselschalter Service |
 | | | | GPIO19, 27 | frei |
 
 ⚠️ Tabu am ESP32: GPIO5, 12, 14, 15 (Strapping) und 6–11 (Flash). Freie Pins: nur noch GPIO36 und 39 (reine Eingänge).
@@ -169,7 +169,7 @@ Elko und TVS direkt am Modul. Die TVS fängt die Rückspeisung beim Bremsen ab (
 ```
 Reed: Klappe geschlossen = low. Ein Kabelbruch liest sich als „offen“ und löst einen Alarm aus, nie eine Freigabe. Hall-Sensoren mit Open-Collector-Ausgang, Versorgung nach Datenblatt.
 
-**24-V-Überwachung (ESP32 GPIO35, ADC1, geplant):**
+**24-V-Überwachung (ESP32 GPIO35, ADC1):**
 ```
  +24 V ──[100 kΩ]──┬── GPIO35      30 V → 2,73 V (ADC mit 11 dB Dämpfung)
                    │
@@ -225,11 +225,11 @@ UART 115200 8N1, ASCII, `CMD arg…\n` → genau eine Antwort `OK …` oder `ERR
 | Befehl | Antwort |
 |---|---|
 | `PING` | `OK PONG <proto>` (Heartbeat) |
-| `CFG <key> <value>` | `OK CFG <key>`, nach jedem (Re)Connect alle Werte |
+| `CFG <key> <value>` | `OK CFG <key>`, nach jedem (Re)Connect alle Werte, am Ende `CFG done 1` |
 | `HOME` / `GOTO <s>` | `OK AT <s>` nach Index-Prüfung |
 | `JOG <steps>` | `OK POS <pos>` (Kalibrierung) |
 | `UNLOCK <level> <s>` / `LOCK <level>` | `OK UNLOCKING …` / `OK LOCKED …` |
-| `STATUS` | `OK STATUS homed= sector= pos= fault= flaps= locks= door=` `cfg=` (geplant: `v24=`) |
+| `STATUS` | `OK STATUS homed= sector= pos= fault= flaps= locks= door=` `cfg= v24=` |
 | `CLEAR` / `DISABLE` | Fehler quittieren / alles stromlos |
 
 Der Pi prüft jede Antwort gegen den Befehl (Schlüsselwort, bei `GOTO` der Sektor) und synchronisiert nach einem Timeout per `PING` neu. Ein ESP32-Reset fällt über `STATUS cfg=0` auf, dann schickt der Pi die Konfiguration erneut. `UNLOCK` wird nie automatisch wiederholt (M1/M2).
@@ -273,7 +273,7 @@ Ein Druck auf A oder B bei Rot zeigt auf dem Display kurz den Grund („Ausverka
 stateDiagram-v2
   [*] --> IDLE
   IDLE --> RESERVED: Taster A/B, Produkt kaufbar, Sektor gewählt
-  RESERVED --> ORDER_CREATED: POST /v2/checkout/orders → QR, Countdown 3 min
+  RESERVED --> ORDER_CREATED: POST /v2/checkout/orders → QR, Countdown 5 min
   ORDER_CREATED --> CANCELLED: Abbruch / anderer Produkttaster / Timeout (keine Capture)
   ORDER_CREATED --> APPROVED: Polling alle 2 s
   APPROVED --> POSITIONED: GOTO + Index ok (OK AT s geprüft)

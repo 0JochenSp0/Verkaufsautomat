@@ -1,2 +1,2 @@
 """Carousel co-processor firmware (MicroPython, CPython-testable logic)."""
-PROTO_VERSION = 1
+PROTO_VERSION = 2

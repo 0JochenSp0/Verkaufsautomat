@@ -12,6 +12,7 @@ The hardware object `hw` is duck-typed and must provide:
     hw.lock(level: int, energised: bool)     # level 0..levels-1, energised = unlock solenoid
     hw.flap_closed(level: int) -> bool
     hw.door_closed() -> bool                  # main (service) door
+    hw.supply_mv() -> int                     # 24 V rail, measured through the divider
 
 Position convention: `pos` counts steps from the home-sensor trigger edge (forward = +).
 Sector s centre lies at  home_offset + round(s * steps_per_rev / sectors).
@@ -86,7 +87,7 @@ class Machine:
         self._door = True
         self.last_rx = self._now()
         self.safe = False
-        self.configured = False      # becomes True with the first CFG; lets the Pi detect a reset
+        self.configured = False      # set by `CFG done 1`; lets the Pi detect a reset
         self._init_inputs()
 
     # ---------- helpers ----------
@@ -123,10 +124,12 @@ class Machine:
             raise MotionError("FLAP_OPEN", "never rotate with an open flap")
 
     def configure(self, key, value):
+        if key == "done":            # 0 = Pi starts sending a set, 1 = set complete
+            self.configured = int(value) == 1
+            return
         c = self.cfg
         old = getattr(c, key, None)
         c.set(key, value)
-        self.configured = True
         new = getattr(c, key)
         if key == "levels":
             self._init_inputs()
@@ -290,6 +293,7 @@ class Machine:
         c = self.cfg
         flaps = "".join("1" if self.hw.flap_closed(i) else "0" for i in range(c.levels))
         locks = "".join("1" if i in self.lock_deadline else "0" for i in range(c.levels))
-        return "homed=%d sector=%d pos=%d fault=%s flaps=%s locks=%s door=%d cfg=%d" % (
+        return "homed=%d sector=%d pos=%d fault=%s flaps=%s locks=%s door=%d cfg=%d v24=%d" % (
             1 if self.homed else 0, self.sector, self.pos, self.fault, flaps, locks,
-            1 if self.hw.door_closed() else 0, 1 if self.configured else 0)
+            1 if self.hw.door_closed() else 0, 1 if self.configured else 0,
+            self.hw.supply_mv())

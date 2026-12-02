@@ -38,7 +38,7 @@ class MotionServiceTest(unittest.TestCase):
         self.assertFalse(st.homed)
         self.assertEqual(len(st.flaps_closed), 3)
         svc.ensure_homed()
-        self.assertTrue(svc.status().ready)
+        self.assertTrue(svc.ready())
 
     def test_present_every_position(self):
         svc, mech, _ = make_service()
@@ -81,7 +81,7 @@ class MotionServiceTest(unittest.TestCase):
         self.assertEqual(svc.status().fault, "STALL")
         mech.blocked = False
         svc.ensure_homed()              # clears fault and re-homes
-        self.assertTrue(svc.status().ready)
+        self.assertTrue(svc.ready())
 
     def test_purchase_like_unlock_flow_with_events(self):
         svc, mech, _ = make_service()
@@ -112,6 +112,30 @@ class MotionServiceTest(unittest.TestCase):
         self.assertTrue(svc.status().configured)
         self.assertEqual(t.machine.cfg.unlock_max_s, svc.cfg.unlock_max_s)
 
+    def test_aborted_connect_stays_unconfigured(self):
+        svc, _, t = make_service()
+        send = t.write_line
+
+        def cable_pulled(line):
+            if line.startswith("CFG home_offset"):
+                raise HalError("TIMEOUT", line)
+            send(line)
+
+        t.write_line = cable_pulled
+        with self.assertRaises(HalError):
+            svc.connect()
+        t.write_line = send
+        self.assertFalse(svc.status().configured)
+        svc.ensure_homed()
+        self.assertTrue(svc.ready())
+
+    def test_not_ready_outside_the_24v_window(self):
+        svc, mech, _ = make_service()
+        svc.ensure_homed()
+        for mv, ok in ((0, False), (21599, False), (21600, True), (26400, True), (26401, False)):
+            mech.supply = mv
+            self.assertEqual(svc.ready(), ok, mv)
+
     def test_cli_jog_and_cfg(self):
         svc, mech, _ = make_service()
         service_cli.run_command(svc, ["home"])
@@ -139,12 +163,12 @@ class ScriptedTransport:
         pass
 
 
-STATUS_OK = "OK STATUS homed=1 sector=1 pos=0 fault=NONE flaps=111 locks=000 door=1 cfg=1"
+STATUS_OK = "OK STATUS homed=1 sector=1 pos=0 fault=NONE flaps=111 locks=000 door=1 cfg=1 v24=24000"
 
 
 class RequestMatchingTest(unittest.TestCase):
     def test_late_reply_is_dropped_by_resync(self):
-        t = ScriptedTransport([[], ["OK AT 1", "OK PONG 1"], [STATUS_OK]])
+        t = ScriptedTransport([[], ["OK AT 1", "OK PONG 2"], [STATUS_OK]])
         d = Esp32Carousel(t)
         with self.assertRaises(HalError) as cm:
             d.goto(1)                                # reply comes too late

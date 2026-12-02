@@ -32,6 +32,8 @@ class MachineConfig:
     unlock_max_s: int
     hb_timeout_s: int
     keepalive_s: float
+    supply_min_mv: int
+    supply_max_mv: int
     tmc_irun: int
     tmc_sgthrs: int
 
@@ -86,6 +88,8 @@ def load(path: str | Path = DEFAULT_PARAMS) -> MachineConfig:
         unlock_max_s=esp32.get("unlock_max_s", 60),
         hb_timeout_s=esp32.get("hb_timeout_s", 10),
         keepalive_s=esp32.get("keepalive_s", 2),
+        supply_min_mv=esp32.get("supply_min_mv", 21600),
+        supply_max_mv=esp32.get("supply_max_mv", 26400),
         tmc_irun=d["tmc_irun"],
         tmc_sgthrs=d["tmc_sgthrs"],
     )
