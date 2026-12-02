@@ -10,6 +10,8 @@ from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 DATA_DIR = REPO_ROOT / "data"          # journal, secrets, cache (gitignored)
+# simulated purchases must never mix with real ones: switch to another file together with PayPal
+JOURNAL = DATA_DIR / "journal-test.sqlite"
 DEFAULT_PARAMS = Path(os.environ.get("VENDING_PARAMS", REPO_ROOT / "cad" / "params" / "params.json"))
 
 try:  # cad/lib/geometry.py is shared with the FreeCAD macros

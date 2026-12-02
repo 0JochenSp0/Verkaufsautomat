@@ -75,9 +75,29 @@ class Journal:
         if (product == "egg") != (laid_on is not None):
             raise ValueError("eggs need a laying date, honey has none")
         with self.db:
+            self._not_in_purchase(position)
             self.db.execute("INSERT OR REPLACE INTO stock VALUES(?,?,?,NULL)",
                             (position, product, laid_on.isoformat() if laid_on else None))
             self._event("FILL", f"{position} {product} {laid_on or ''}".strip(), None)
+
+    def empty(self, position: int) -> None:
+        """Operator took the item out."""
+        with self.db:
+            self._not_in_purchase(position)
+            self.db.execute("DELETE FROM stock WHERE position=?", (position,))
+            self._event("EMPTY", str(position), None)
+
+    def _not_in_purchase(self, position: int) -> None:
+        """The operator works in another process: the end of a running purchase would hit the new item."""
+        self.db.execute("BEGIN IMMEDIATE")
+        p = self.open_purchase()
+        if p and p.position == position:
+            raise ValueError(f"position {position} belongs to an open purchase ({p.state}), try again later")
+
+    def occupancy(self) -> dict[int, tuple[str, str | None, str | None]]:
+        """Everything in the machine: position -> product, laying date, reason of a block."""
+        rows = self.db.execute("SELECT position, product, laid_on, blocked FROM stock")
+        return {pos: (product, laid_on, blocked) for pos, product, laid_on, blocked in rows}
 
     def stock(self, product: str) -> list[StockItem]:
         """Items that are not blocked."""

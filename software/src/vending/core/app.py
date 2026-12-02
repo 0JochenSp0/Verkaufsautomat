@@ -295,8 +295,7 @@ def main(argv: list[str] | None = None) -> int:
 
         panel = GpioPanel()                 # before the journal: fails if another instance is running
         transport = SerialTransport(args.port)
-        # own file: simulated purchases must never mix with real ones
-        journal = Journal(config_mod.DATA_DIR / "journal-test.sqlite")
+        journal = Journal(config_mod.JOURNAL)
         try:
             from vending.ui.display import Screen
 

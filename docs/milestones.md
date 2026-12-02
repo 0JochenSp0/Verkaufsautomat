@@ -67,7 +67,7 @@ Abnahme:
 - [ ] CAD: Sektoreinsätze einzeln entnehmbar und spülbar. Motorplatte, Hall-Halter und Schlösser ohne Komplettzerlegung erreichbar. Sensorhalter mit Langlöchern (Maße in `params.json`). Platz und Kabelweg für 3 Füllstandssensoren im Türkragen reservieren (M3b).
 - [ ] Gummipuffer unter der Motorplatte, nur falls der Prüfstand Körperschall zeigt
 - [ ] Temperaturregelung durch den Pi (`vending.climate`): Relais an GPIO17, Werte aus konzept.md §4 als Parameter, 3 Fühler (Luft, Eier-Ebene, Box), kein Außenfühler. Boxheizung an GPIO22 (an unter +5 °C oder unter Luft + 3 K, bei Boxfühlerfehler an). Sim-Test mit Fake-Fühlern und Fake-Uhr (Mindestzeiten, Anlaufsperre, Fühlerfehler, Laufzeit- und Kälte-Alarm, Boxheizung). Eier-Sperren. Temperaturlog dauerhaft mit Zeitstempel in SQLite (Nachweis „möglichst konstant“).
-- [ ] Betreiber-CLI (`service_cli` erweitern): Belegung, Status (bereit/Fehler, Temperatur, verfügbare Fächer), Temperaturverlauf, Journal mit Rückerstattungen, Sektor manuell sperren, Reinigung eintragen
+- [ ] Betreiber-CLI (`service_cli` erweitern): Belegung (erledigt 2026-12-02: `stock`, `fill`, `empty`), Status (bereit/Fehler, Temperatur, verfügbare Fächer), Temperaturverlauf, Journal mit Rückerstattungen, Sektor manuell sperren, Reinigung eintragen
 - [ ] Tägliche Sicherung von `./data` (`sqlite3 .backup`) auf einen zweiten Datenträger
 - [ ] `docs/betrieb.md`: Notöffnung (Haupttür mit Schlüssel, Karussell stromlos per Handrad drehen), Wiederanlauf nach Stromausfall, Reinigung, Wartung
 - [ ] Hardware-Watchdog (`RuntimeWatchdogSec`) aktiv, Dienst aus M2 im Dauerbetrieb

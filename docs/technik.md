@@ -348,6 +348,8 @@ jede Sekunde:
 - **Servicemodus** über Schlüsselschalter oder `service_cli`: Karussell Sektor für Sektor drehen, befüllen über die Haupttür. Bei offener Haupttür sind keine Verkäufe möglich, beide LEDs rot.
 - **Notöffnung** ohne Strom: Haupttür mit Schlüssel öffnen, Karussell per Handrad am zweiten Wellenende drehen. Die Klappenschlösser bleiben zu, die Ware wird von innen entnommen.
 - **Wiederanlauf:** Strom an → Pi bootet → Anlaufsperre Kühlschrank → Uhr synchron → `CFG` an den ESP32 → `HOME` → Recovery aus dem Journal → Verkauf frei, LEDs grün bzw. rot.
+- **Bestand eintragen**, ohne ESP32 und auch bei laufendem Dienst, aus `software/`:
+  `python3 -m vending.core.service_cli fill 0-3 egg 01.12.2026`, `… fill 4-11 honey`, `… empty 5`, `… stock` (Übersicht). Fächer zählen ab 0: Fach = Ebene × Sektoren je Ebene + Sektor. `fill` hebt auch eine Sperre auf, deshalb das Fach vorher prüfen. Ein Fach aus einem offenen Kauf lässt sich nicht ändern. ⚠️ Das MHD von Honig wird nicht gespeichert.
 - **Nach einer Blockade** (`STALL`, `INDEX`, `HOME_FAIL`) fährt der Automat nicht von selbst wieder an. Karussell prüfen, Haupttür öffnen und schließen, dann folgt die Referenzfahrt. Sie läuft nach jedem Öffnen der Haupttür, weil das Karussell am Handrad verdreht sein kann und die Index-Prüfung einen ganzen Sektor Versatz nicht erkennt.
 - **Meldung**, wenn das Karussell 10 min lang nicht bereit ist (auch bei offener Haupttür oder fehlendem ESP32).
 - `service_cli` und der Dienst können den ESP32 nicht gleichzeitig benutzen. Vorher `sudo systemctl stop vending`.

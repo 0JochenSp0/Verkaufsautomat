@@ -78,7 +78,7 @@ class AppTest(unittest.TestCase):
             "climate": (lambda: setattr(r, "egg_lock", "cold"), (RED, GREEN)),
             "expired": (lambda: setattr(r, "today", TODAY + timedelta(days=28)), (RED, GREEN)),
             "clock": (lambda: setattr(r, "clock_ok", False), (RED, RED)),
-            "empty": (lambda: r.journal.db.execute("DELETE FROM stock WHERE product='egg'"), (RED, GREEN)),
+            "empty": (lambda: r.journal.empty(0), (RED, GREEN)),
             "fault": (lambda: setattr(r.mech, "supply", 0), (RED, RED)),
         }
         for reason, (lock, leds) in cases.items():
