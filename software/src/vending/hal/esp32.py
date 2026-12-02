@@ -6,6 +6,7 @@ import collections
 import os
 import threading
 import time
+from collections.abc import Callable
 from typing import Protocol
 
 from vending.hal.interfaces import CarouselStatus, Event, HalError
@@ -23,35 +24,56 @@ class LineTransport(Protocol):
 
 
 class SerialTransport:
-    """Serial transport over the DevKit USB bridge. pyserial if installed, else raw termios (Linux)."""
+    """Serial transport over the DevKit USB bridge. pyserial if installed, else raw termios (Linux).
+
+    Opens on first use and again after an error, so the cable may be missing or pulled at any time.
+    """
 
     def __init__(self, port: str = "/dev/esp32", baud: int = 115200):
+        self.port, self.baud = port, baud
+        self._buf = b""
+        self._ser = None
+        self._fd: int | None = None
+        self._failed = False
+
+    def _open(self) -> None:
+        if self._ser is not None or self._fd is not None:
+            return
         self._buf = b""
         try:
             import serial  # type: ignore[import-not-found]
 
             # DTR/RTS drive GPIO0/EN through the DevKit auto-reset circuit. Leave both asserted
             # (Linux sets them together on open): clearing them one by one pulses EN = reset.
-            self._ser = serial.Serial(port, baud, timeout=0.05)
-            self._fd = None
+            self._ser = serial.Serial(self.port, self.baud, timeout=0.05, exclusive=True)
         except ImportError:
+            import fcntl
             import termios
             import tty
 
-            self._ser = None
-            self._fd = os.open(port, os.O_RDWR | os.O_NOCTTY | os.O_NONBLOCK)
+            self._fd = os.open(self.port, os.O_RDWR | os.O_NOCTTY | os.O_NONBLOCK)
+            fcntl.flock(self._fd, fcntl.LOCK_EX | fcntl.LOCK_NB)    # one process only, like pyserial
             tty.setraw(self._fd)
             attrs = termios.tcgetattr(self._fd)
-            speed = getattr(termios, f"B{baud}")
+            speed = getattr(termios, f"B{self.baud}")
             attrs[4] = attrs[5] = speed
             termios.tcsetattr(self._fd, termios.TCSANOW, attrs)
+        if self._failed:
+            self._failed = False
+            time.sleep(2)       # a freshly plugged ESP32 is still booting, a PING now would be lost
+
+    def _io(self, op: Callable[[], bytes | int | None]) -> bytes | int | None:
+        try:
+            self._open()
+            return op()
+        except OSError:
+            self._failed = True
+            self.close()
+            raise
 
     def write_line(self, line: str) -> None:
         data = (line + "\n").encode("ascii")
-        if self._ser is not None:
-            self._ser.write(data)
-        else:
-            os.write(self._fd, data)
+        self._io(lambda: self._ser.write(data) if self._ser is not None else os.write(self._fd, data))
 
     def _read_some(self) -> bytes:
         if self._ser is not None:
@@ -64,17 +86,18 @@ class SerialTransport:
     def read_line(self, timeout: float) -> str | None:
         deadline = time.monotonic() + timeout
         while b"\n" not in self._buf:
-            self._buf += self._read_some()      # read at least once, also for timeout=0
+            self._buf += self._io(self._read_some)      # read at least once, also for timeout=0
             if b"\n" not in self._buf and time.monotonic() >= deadline:
                 return None
         line, self._buf = self._buf.split(b"\n", 1)
         return line.decode("ascii", "replace").strip()
 
     def close(self) -> None:
-        if self._ser is not None:
-            self._ser.close()
-        elif self._fd is not None:
-            os.close(self._fd)
+        ser, fd, self._ser, self._fd = self._ser, self._fd, None, None
+        if ser is not None:
+            ser.close()
+        elif fd is not None:
+            os.close(fd)
 
 
 class Esp32Carousel:
@@ -188,18 +211,21 @@ class Esp32Carousel:
 
     def status(self) -> CarouselStatus:
         r = self.request("STATUS")
-        kv = dict(tok.split("=", 1) for tok in r[1:])
-        return CarouselStatus(
-            homed=kv["homed"] == "1",
-            sector=int(kv["sector"]),
-            pos=int(kv["pos"]),
-            fault=kv["fault"],
-            flaps_closed=tuple(c == "1" for c in kv["flaps"]),
-            locks_active=tuple(c == "1" for c in kv["locks"]),
-            door_closed=kv["door"] == "1",
-            configured=kv["cfg"] == "1",
-            supply_mv=int(kv["v24"]),
-        )
+        try:
+            kv = dict(tok.split("=", 1) for tok in r[1:])
+            return CarouselStatus(
+                homed=kv["homed"] == "1",
+                sector=int(kv["sector"]),
+                pos=int(kv["pos"]),
+                fault=kv["fault"],
+                flaps_closed=tuple(c == "1" for c in kv["flaps"]),
+                locks_active=tuple(c == "1" for c in kv["locks"]),
+                door_closed=kv["door"] == "1",
+                configured=kv["cfg"] == "1",
+                supply_mv=int(kv["v24"]),
+            )
+        except (KeyError, ValueError) as e:     # e.g. firmware with an older protocol
+            raise HalError("PROTO", f"bad STATUS: {' '.join(r)}") from e
 
     def poll_events(self, wait: float = 0.0) -> list[Event]:
         with self._lock:

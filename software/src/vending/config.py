@@ -37,6 +37,8 @@ class MachineConfig:
     supply_max_mv: int
     tmc_irun: int
     tmc_sgthrs: int
+    prices_cents: dict[str, int]       # per product: egg, honey
+    honey_g: int                       # net weight, for the price per kg
 
     @property
     def positions(self) -> int:
@@ -93,4 +95,7 @@ def load(path: str | Path = DEFAULT_PARAMS) -> MachineConfig:
         supply_max_mv=esp32.get("supply_max_mv", 26400),
         tmc_irun=d["tmc_irun"],
         tmc_sgthrs=d["tmc_sgthrs"],
+        prices_cents={"egg": p["products"]["egg_box"]["price_cents"],
+                      "honey": p["products"]["honey_jar"]["price_cents"]},
+        honey_g=p["products"]["honey_jar"]["net_weight_g"],
     )

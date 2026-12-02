@@ -43,16 +43,16 @@ Abnahme:
 - [ ] Jeden Sensor einzeln abziehen (Hall HOME, Hall INDEX, Reed, Türkontakt, USB-Kabel zum ESP32): Der Fehler wird erkannt und Verkauf ist nicht möglich.
 
 ## M2 – Zahlung in der PayPal-Sandbox
-- [ ] PayPal-Client (OAuth, Orders, Capture, Refund, Request-Id)
+- [ ] (zurückgestellt 2026-12-02) PayPal-Client (OAuth, Orders, Capture, Refund, Request-Id)
 - [x] Kauf-Zustandsmaschine mit SQLite-Journal und Recovery (`core/purchase.py`, `core/journal.py`, 2026-12-02). `UNLOCK` wird nie automatisch wiederholt. Nach einem Timeout entscheidet `STATUS`. Sektorwahl (Eier nach Legedatum, Honig kürzester Weg) ist enthalten.
 - [ ] ⚠️ PayPal-Client: Capture-Status `PENDING` behandeln (Order ist `COMPLETED`, Geld aber noch nicht da). Das Sim-PayPal kennt den Fall nicht.
-- [ ] Hauptprogramm: `PurchaseMachine` mit `DATA_DIR`, Uhrprüfung (NTP) und `ensure_homed()` beim Start verbinden. Nach einem FAULT bleibt der Verkauf gesperrt, bis jemand neu referenziert: Ablauf festlegen.
+- [x] Hauptprogramm `core/app.py` (2026-12-02): Uhrprüfung (NTP), Referenzfahrt beim Start, nach einem ESP32-Reset und nach jedem Öffnen der Haupttür. Nach `STALL`, `INDEX` oder `HOME_FAIL` bleibt der Verkauf gesperrt, bis die Haupttür geöffnet und geschlossen wurde. ⚠️ Die Zahlung ist noch simuliert (PayPal zurückgestellt 2026-12-02), das Journal heißt deshalb `journal-test.sqlite`. Eier bleiben an echter Hardware gesperrt, bis die Fühler da sind (M3).
 - [x] Hardware-Ereignisse (`EVT`, FAULT, `HalError`) mit Zeitstempel in einer SQLite-Tabelle speichern
-- [ ] Display-UI (pygame, kleines Display, QR mit segno, Countdown, Produkt, Preis, Grundpreis) und Bedienung nach ADR 0011: Taster A/B/Abbruch (Wechsel und Abbruch ohne Capture), Sektorwahl (Eier: ältestes Legedatum zuerst, Honig: kürzester Weg)
-- [ ] Taster-LEDs (F13): Zustand je Produkt aus Bestand und Sperren ableiten (grün, rot, grün blinkend, aus). Neue HAL-Schnittstelle mit Simulator, Sim-Test jeder Sperre → rot
+- [ ] (Software fertig 2026-12-02, offen: Test am echten Display und mit echten Tastern) Display-UI (pygame, kleines Display, QR mit segno, Countdown, Produkt, Preis, Grundpreis) und Bedienung nach ADR 0011: Taster A/B/Abbruch (Wechsel und Abbruch ohne Capture), Sektorwahl (Eier: ältestes Legedatum zuerst, Honig: kürzester Weg)
+- [x] (Sim-Test 2026-12-02, an echten LEDs noch offen) Taster-LEDs (F13): Zustand je Produkt aus Bestand und Sperren ableiten (grün, rot, grün blinkend, aus). Neue HAL-Schnittstelle mit Simulator, Sim-Test jeder Sperre → rot
 - [ ] BOM M2/M3 ([`bom/m2-m3.md`](bom/m2-m3.md)) beim Bestellen prüfen und mit echten Typen ergänzen
-- [ ] Benachrichtigungen nur bei FAULT, Temperaturalarm, Zahlungsfehler oder Rückerstattung und leerem Bestand (F8). Normale Neustarts nur ins Journal.
-- [ ] Autostart als systemd-Dienst (`Restart=always`, `WatchdogSec`, `sd_notify` per stdlib-Socket), läuft als normaler Benutzer (ADR 0010)
+- [ ] (Telegram-Versand fertig 2026-12-02, offen: Test mit echtem Bot, Temperaturalarm in M3) Benachrichtigungen nur bei FAULT, Temperaturalarm, Zahlungsfehler oder Rückerstattung und leerem Bestand (F8). Normale Neustarts nur ins Journal.
+- [ ] (Unit `software/systemd/vending.service` geschrieben 2026-12-02, noch nicht installiert) Autostart als systemd-Dienst (`Restart=always`, `WatchdogSec`, `sd_notify` per stdlib-Socket), läuft als normaler Benutzer (ADR 0010)
 - [ ] Abnahme: alle Sonderfälle aus konzept.md §6 als Sim-Tests und manuell in der Sandbox, Stromausfalltest in jedem Zustand
 - [x] Abnahme (2026-12-02, 150 Läufe, dazu Absturz nur des Pi-Prozesses): randomisierter Sim-Test mit festem Seed, ≥ 100 Läufe, Stromausfall bzw. Netzabbruch an zufälliger Stelle. Invarianten: keine Capture ohne Positionierung, keine doppelte Capture, bezahlt und nicht ausgegeben → Rückerstattung.
 - [ ] Abnahme Sandbox: Netzwerk in jedem Kaufzustand trennen → keine Entriegelung ohne Capture

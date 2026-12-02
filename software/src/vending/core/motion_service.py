@@ -48,11 +48,16 @@ class MotionService:
         self._ka_stop.clear()
 
         def run() -> None:
+            last = ""
             while not self._ka_stop.wait(self.cfg.keepalive_s):
+                error = ""
                 try:
                     self.d.keepalive()
                 except HalError as e:
-                    log.warning("keepalive failed: %s", e)
+                    error = str(e)
+                if error != last:           # changes only: the ESP32 may be unplugged for days
+                    log.warning("keepalive: %s", error or "ok again")
+                last = error
 
         self._ka_thread = threading.Thread(target=run, name="esp32-keepalive", daemon=True)
         self._ka_thread.start()

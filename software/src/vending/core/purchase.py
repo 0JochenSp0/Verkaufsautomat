@@ -88,6 +88,17 @@ class PurchaseMachine:
         if self.p and not self._resolving and self.p.state == "ORDER_CREATED":
             self._move("CANCELLED", "cancel button")
 
+    @property
+    def resolving(self) -> bool:
+        """The open purchase is only being cleared up, the customer can do nothing."""
+        return self._resolving
+
+    def seconds_left(self) -> int:
+        """Countdown of the current state: approve the payment or open the flap."""
+        limit = {"ORDER_CREATED": APPROVE_TIMEOUT_S, "UNLOCKED": self.motion.cfg.unlock_max_s}
+        total = limit.get(self.p.state, 0) if self.p else 0
+        return max(0, int(total - (self.clock() - self._since)))
+
     # -- main loop --
     def tick(self) -> None:
         p = self.p
@@ -185,6 +196,7 @@ class PurchaseMachine:
 
     # -- states --
     def _poll(self, p: Purchase) -> None:
+        self._events()                              # a forced flap must not wait for the customer
         if self._net_due(POLL_S):
             try:
                 if self.pay.get_order(p.order_id).status == "APPROVED":

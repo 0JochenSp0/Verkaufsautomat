@@ -1,0 +1,21 @@
+# Install: docs/technik.md, section 7. Paths and user fit this Pi.
+[Unit]
+Description=Vending machine
+After=network.target time-sync.target
+# never give up restarting: an open purchase has to be cleared up
+StartLimitIntervalSec=0
+
+[Service]
+Type=notify
+User=jochen
+SupplementaryGroups=dialout gpio video render input
+WorkingDirectory=/home/jochen/Verkaufsautomat/software
+Environment=PYTHONPATH=src:firmware/esp32:../cad/lib SDL_VIDEODRIVER=kmsdrm PYTHONUNBUFFERED=1
+ExecStart=/usr/bin/python3 -m vending.core.app
+Restart=always
+RestartSec=5
+# longer than the longest blocking call (homing, up to about 200 s)
+WatchdogSec=300
+
+[Install]
+WantedBy=multi-user.target

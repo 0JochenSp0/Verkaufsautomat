@@ -59,6 +59,14 @@ class CarouselDriver(Protocol):
     def keepalive(self) -> None: ...
 
 
+class Panel(Protocol):
+    """Buttons and their two-colour LEDs (ADR 0011)."""
+
+    def presses(self) -> list[str]: ...         # "egg", "honey", "cancel" since the last call
+    def led(self, product: str, green: bool, red: bool) -> None: ...
+    def close(self) -> None: ...                # LEDs off = out of service
+
+
 class Thermometer(Protocol):  # M3: DS18B20 via 1-Wire
     def read_c(self) -> float: ...
 

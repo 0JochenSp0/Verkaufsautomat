@@ -182,3 +182,21 @@ class SimTransport:
 
     def close(self) -> None:
         pass
+
+
+class SimPanel:
+    """Buttons are pressed by appending to `queue`, `leds` holds (green, red) per product."""
+
+    def __init__(self) -> None:
+        self.queue: list[str] = []
+        self.leds: dict[str, tuple[bool, bool]] = {}
+
+    def presses(self) -> list[str]:
+        out, self.queue = self.queue, []
+        return out
+
+    def led(self, product: str, green: bool, red: bool) -> None:
+        self.leds[product] = (green, red)
+
+    def close(self) -> None:
+        self.leds = dict.fromkeys(self.leds, (False, False))

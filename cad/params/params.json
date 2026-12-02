@@ -29,12 +29,15 @@
       "width": 125,
       "depth": 98,
       "height": 36,
+      "price_cents": 300,
       "allow_rotated": true
     },
     "honey_jar": {
       "_todo": "TODO_MEASURE: jar type (DIB / TO82), incl. lid",
       "diameter": 85,
-      "height": 110
+      "height": 110,
+      "price_cents": 700,
+      "net_weight_g": 500
     }
   },
   "door": {

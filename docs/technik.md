@@ -348,6 +348,9 @@ jede Sekunde:
 - **Servicemodus** über Schlüsselschalter oder `service_cli`: Karussell Sektor für Sektor drehen, befüllen über die Haupttür. Bei offener Haupttür sind keine Verkäufe möglich, beide LEDs rot.
 - **Notöffnung** ohne Strom: Haupttür mit Schlüssel öffnen, Karussell per Handrad am zweiten Wellenende drehen. Die Klappenschlösser bleiben zu, die Ware wird von innen entnommen.
 - **Wiederanlauf:** Strom an → Pi bootet → Anlaufsperre Kühlschrank → Uhr synchron → `CFG` an den ESP32 → `HOME` → Recovery aus dem Journal → Verkauf frei, LEDs grün bzw. rot.
+- **Nach einer Blockade** (`STALL`, `INDEX`, `HOME_FAIL`) fährt der Automat nicht von selbst wieder an. Karussell prüfen, Haupttür öffnen und schließen, dann folgt die Referenzfahrt. Sie läuft nach jedem Öffnen der Haupttür, weil das Karussell am Handrad verdreht sein kann und die Index-Prüfung einen ganzen Sektor Versatz nicht erkennt.
+- **Meldung**, wenn das Karussell 10 min lang nicht bereit ist (auch bei offener Haupttür oder fehlendem ESP32).
+- `service_cli` und der Dienst können den ESP32 nicht gleichzeitig benutzen. Vorher `sudo systemctl stop vending`.
 - Betriebsdoku folgt in `docs/betrieb.md` (M3).
 
 ---
@@ -435,6 +438,10 @@ Software-Tests laufen ohne Hardware (stdlib `unittest`, Simulator). Jede Änderu
 
 - **Kein Docker, keine venv** (ADR 0010). Pakete: `sudo apt install python3-serial gpiod curl pipx && pipx install esptool mpremote ruff`, dazu `sudo usermod -aG dialout,gpio $USER` (ab M2 zusätzlich `video` für das Display) und `mkdir -p data` in der Repo-Wurzel.
 - Alle Befehle laufen aus `software/` mit `export PYTHONPATH=src:firmware/esp32:../cad/lib`.
+- **Hauptprogramm:** `python3 -m vending.core.app --sim` simuliert alles im Terminal und speichert nichts. Ohne `--sim` nutzt es ESP32, Taster, LEDs und Display. ⚠️ Die Zahlung ist in beiden Fällen simuliert: Derselbe Produkttaster noch einmal gedrückt gilt als bezahlt, das Display zeigt „TESTBETRIEB“. Nicht öffentlich aufstellen.
+- **Display-Pakete:** `sudo apt install --no-install-recommends python3-pygame python3-segno`
+- **Telegram:** `TELEGRAM_BOT_TOKEN=…` und `TELEGRAM_CHAT_ID=…` in `data/secrets.env`. Fehlen sie, stehen Meldungen nur im Log und im Journal.
+- **Autostart:** `sudo cp software/systemd/vending.service /etc/systemd/system/ && sudo systemctl daemon-reload && sudo systemctl enable --now vending`. Log: `journalctl -u vending`.
 - **Claude Code (optional):** `.claude/settings.json` aktiviert das Plugin `ponytail` und ruft bei jedem Werkzeugaufruf `graphify` auf. Ohne graphify im `PATH` erscheint bei jedem Aufruf eine Hook-Fehlermeldung. Installation: `pipx install graphifyy`, dann `/graphify .`. Fremde Skills: `.claude/skills/THIRD_PARTY.md`.
 
 ```bash
