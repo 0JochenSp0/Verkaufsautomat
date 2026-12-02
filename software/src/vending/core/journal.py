@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import sqlite3
 import uuid
 from collections.abc import Iterable
@@ -70,6 +71,27 @@ class Journal:
         with self.db:
             self._event(kind, detail, purchase_id)
 
+    def events(self, kind: str, limit: int) -> list[tuple[str, str]]:
+        """(at, detail), newest first."""
+        return self.db.execute("SELECT at, detail FROM events WHERE kind=? ORDER BY id DESC LIMIT ?",
+                               (kind, limit)).fetchall()
+
+    def backup(self, target: Path) -> None:
+        """Checked copy in a single file, also while the main program writes."""
+        part = target.with_name(target.name + ".part")
+        part.unlink(missing_ok=True)
+        copy = sqlite3.connect(part)
+        try:
+            self.db.backup(copy)
+            copy.execute("PRAGMA journal_mode=DELETE")      # no -wal file next to it
+            result = copy.execute("PRAGMA integrity_check").fetchone()[0]
+        finally:
+            copy.close()
+        if result != "ok":
+            raise sqlite3.DatabaseError(f"backup is damaged: {result}")
+        part.replace(target)
+        os.sync()                                           # the stick may be pulled out any time
+
     # -- temperature log --
     def climate(self, air: float | None, egg: float | None, box: float | None, fridge: bool, heater: bool,
                 reason: str = "") -> None:
@@ -82,6 +104,11 @@ class Journal:
         start = (datetime.now(UTC) - timedelta(hours=hours)).isoformat(timespec="milliseconds")
         return self.db.execute("SELECT at, air, egg, box, fridge, heater, reason FROM climate WHERE at >= ? "
                                "ORDER BY id", (start,)).fetchall()
+
+    def climate_last(self) -> tuple | None:
+        """(at, air, egg, box, fridge, heater) of the newest reading."""
+        return self.db.execute("SELECT at, air, egg, box, fridge, heater FROM climate "
+                               "ORDER BY id DESC LIMIT 1").fetchone()
 
     # -- stock --
     def fill(self, position: int, product: str, laid_on: date | None = None) -> None:
@@ -102,6 +129,19 @@ class Journal:
             self._not_in_purchase(position)
             self.db.execute("DELETE FROM stock WHERE position=?", (position,))
             self._event("EMPTY", str(position), None)
+
+    def block(self, position: int, reason: str) -> None:
+        """Operator stops the sale of this item, an open purchase of it ends before the capture."""
+        with self.db:
+            if self.db.execute("UPDATE stock SET blocked=? WHERE position=?", (reason, position)).rowcount:
+                self._event("BLOCK", f"{position} {reason}", None)
+
+    def unblock(self, position: int) -> None:
+        with self.db:
+            self._not_in_purchase(position)
+            if self.db.execute("UPDATE stock SET blocked=NULL WHERE position=? AND blocked IS NOT NULL",
+                               (position,)).rowcount:
+                self._event("UNBLOCK", str(position), None)
 
     def _not_in_purchase(self, position: int) -> None:
         """The operator works in another process: the end of a running purchase would hit the new item."""
@@ -137,6 +177,14 @@ class Journal:
             "SELECT id, ref, product, position, price_cents, state, order_id, capture_id, flap_opened "
             f"FROM purchases WHERE state NOT IN ({','.join('?' * len(CLOSED))})", CLOSED).fetchone()
         return Purchase(*row[:-1], bool(row[-1])) if row else None
+
+    def purchases(self, limit: int) -> list[tuple]:
+        """(created_at, product, position, price_cents, state, capture_id, history), newest first."""
+        return self.db.execute(
+            "SELECT created_at, product, position, price_cents, state, capture_id, "
+            "(SELECT group_concat(detail, ' > ') FROM (SELECT detail FROM events "
+            " WHERE purchase_id=p.id AND kind='STATE' ORDER BY id)) "
+            "FROM purchases p ORDER BY id DESC LIMIT ?", (limit,)).fetchall()
 
     def move(self, p: Purchase, state: str, detail: str = "", *, order_id: str | None = None,
              capture_id: str | None = None, block: Iterable[int] = ()) -> None:

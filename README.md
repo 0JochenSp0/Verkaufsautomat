@@ -1,6 +1,6 @@
 # Verkaufsautomat für Wachteleier und Honig
 
-Ein selbst gebauter Automat, an dem Kundinnen und Kunden rund um die Uhr Wachteleier und Honig aus eigener Erzeugung kaufen. Bezahlt wird mit dem Handy über PayPal. Stand: 23.11.2026, **Planungs- und Prototypphase: Noch läuft keine Hardware.**
+Ein selbst gebauter Automat, an dem Kundinnen und Kunden rund um die Uhr Wachteleier und Honig aus eigener Erzeugung kaufen. Bezahlt wird mit dem Handy über PayPal. Stand: 02.12.2026, **Planungs- und Prototypphase: Bisher lief nur der ESP32 allein, ohne Motor, Sensoren und Schlösser.**
 
 Diese Seite gibt einen Überblick mit den technischen Eckdaten und den bekannten Risiken. Schaltpläne, Zustandsautomaten und alle Parameter stehen in [`docs/technik.md`](docs/technik.md).
 
@@ -83,9 +83,9 @@ Jeder Schritt steht in einem SQLite-Journal, **bevor** er ausgeführt wird. Nach
 | Meilenstein | Inhalt | Stand |
 |---|---|---|
 | M0 | Planung, Repo, Konzept, ADRs | ✅ fertig |
-| M1 | Karussell als Prüfstand auf dem Tisch | Software, Firmware und Protokoll laufen im Simulator (48 Tests grün). ⚠️ Die Firmware lief noch nie auf einem echten ESP32. Teile nicht bestellt, Maße noch Platzhalter. |
-| M2 | PayPal-Sandbox, Kaufablauf mit Journal und Recovery, Display, Taster, LEDs | offen |
-| M3 | Einbau in den Kühlschrank, Tür, Klimaregelung, Boxheizung | offen |
+| M1 | Karussell als Prüfstand auf dem Tisch | Software, Firmware und Protokoll laufen im Simulator, die Firmware auch auf einem echten ESP32. ⚠️ Motor, Sensoren und Schlösser waren noch nie angeschlossen. Teile nicht bestellt, Maße noch Platzhalter. |
+| M2 | PayPal-Sandbox, Kaufablauf mit Journal und Recovery, Display, Taster, LEDs | Kaufablauf, Journal, Recovery und Anzeige laufen im Simulator. ⚠️ PayPal fehlt, die Zahlung ist simuliert. |
+| M3 | Einbau in den Kühlschrank, Tür, Klimaregelung, Boxheizung | Klimaregelung und Betreiber-Befehle im Simulator fertig, sonst offen |
 | M4 | 4 Wochen Feldtest | offen |
 
 Checklisten: [`docs/milestones.md`](docs/milestones.md). Teilelisten: [`docs/bom/`](docs/bom/) (M2/M3 ≈ 780 €, ohne Kühlschrank und Elektrofachkraft).
@@ -134,6 +134,7 @@ Kühlschrankmodell und Innenmaße, Schachtel- und Glasmaße, Fehlerstrom-Schutzs
 ## Für die Entwicklung
 
 - Gesamtplan mit Schaltplänen und Steuerlogik: [`docs/technik.md`](docs/technik.md)
+- Betriebsanleitung (Entwurf): [`docs/betrieb.md`](docs/betrieb.md)
 - Protokoll Pi ↔ ESP32: [`docs/protocol-esp32.md`](docs/protocol-esp32.md)
 - Entscheidungen: [`docs/adr/`](docs/adr/)
 - Arbeitsregeln: [`CLAUDE.md`](CLAUDE.md)

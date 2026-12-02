@@ -5,10 +5,13 @@
 
 Commands: status | home | goto <sector> | next | present <position> | unlock <level> [s] |
           lock <level> | clear | disable | events | soak <n> | layout | help | quit
-Stock (as single commands they need no ESP32 and work while the main program runs):
+Operator (as single commands they need no ESP32 and work while the main program runs):
+          overview (what can be sold, temperatures, last alerts)
           stock | fill <positions> egg <laying date> | fill <positions> honey | empty <positions>
+          block <positions> [reason] | unblock <positions>
           positions: 3 or 0-3, date: 2026-12-01 or 01.12.2026
-          temps [hours] (temperature log, default 24)
+          temps [hours] (temperature log, default 24) | purchases [n] (default 20)
+          cleaned [note] (cleaning log) | backup <folder on another disk>
 Bench calibration: jog <steps> (raw move, `pos` in status = steps from the home edge) |
           cfg <key> <value> (temporary until the next connect; keep good values in params.json)
 """
@@ -18,9 +21,11 @@ from __future__ import annotations
 import argparse
 import logging
 import shlex
+import sqlite3
 import sys
 import time
-from datetime import date, datetime
+from datetime import UTC, date, datetime
+from pathlib import Path
 
 from vending import config as config_mod
 from vending.config import MachineConfig
@@ -29,8 +34,13 @@ from vending.core.motion_service import MotionService
 from vending.core.purchase import EGG_MAX_AGE_DAYS
 from vending.hal.esp32 import Esp32Carousel, SerialTransport
 from vending.hal.interfaces import HalError
+from vending.ui import euro
 
-STOCK_COMMANDS = ("stock", "fill", "empty", "temps")
+OPERATOR_COMMANDS = ("overview", "stock", "fill", "empty", "block", "unblock", "temps", "purchases",
+                     "cleaned", "backup")
+OPERATOR_ERRORS = (ValueError, IndexError, OSError, sqlite3.Error)
+KEEP_BACKUPS = 30
+SILENT_S = 600              # the main program logs the temperatures every 5 min
 
 
 def build(args: argparse.Namespace) -> tuple[MotionService, object]:
@@ -81,14 +91,83 @@ def _temps(journal: Journal, hours: float) -> str:
     return "\n".join(lines)
 
 
-def run_stock(journal: Journal, cfg: MachineConfig, argv: list[str], today: date | None = None) -> str:
+def _local(at: str) -> str:
+    return datetime.fromisoformat(at).astimezone().strftime("%Y-%m-%d %H:%M")
+
+
+def _overview(journal: Journal, cfg: MachineConfig, today: date) -> str:
+    climate = journal.climate_last()
+    running = climate and (datetime.now(UTC) - datetime.fromisoformat(climate[0])).total_seconds() < SILENT_S
+    lines = ["main program  " + ("running" if running else
+                                 f"NOT RUNNING, last sign {_local(climate[0]) if climate else 'never'}")]
+    for at, detail in journal.events("SALE", 1):
+        lines.append(f"sale          {detail}, since {_local(at)}")
+    if climate:
+        at, air, egg, box, fridge, heater = climate
+        lines.append(f"temperature   air {air}, egg {egg}, box {box}, fridge {'on' if fridge else 'off'}, "
+                     f"heater {'on' if heater else 'off'}, {_local(at)}")
+    items = {pos: i for pos, i in journal.occupancy().items() if pos < cfg.positions}
+    free = [i for i in items.values() if not i[2]]
+    eggs = [date.fromisoformat(i[1]) for i in free if i[0] == "egg"]
+    fresh = [d for d in eggs if 0 <= (today - d).days < EGG_MAX_AGE_DAYS]
+    lines.append(f"stock         egg {len(fresh)}, honey {sum(i[0] == 'honey' for i in free)}, "
+                 f"expired {len(eggs) - len(fresh)}, blocked {len(items) - len(free)}, "
+                 f"empty {cfg.positions - len(items)}")
+    if fresh:
+        lines.append(f"oldest eggs   {min(fresh)}, {EGG_MAX_AGE_DAYS - (today - min(fresh)).days} days left")
+    if p := journal.open_purchase():
+        lines.append(f"purchase      {p.product}, position {p.position}, {p.state}")
+    for label, kind in (("last cleaning", "CLEANING"), ("last backup", "BACKUP")):
+        last = journal.events(kind, 1)
+        lines.append(f"{label:13} " + (f"{_local(last[0][0])}  {last[0][1]}" if last else "never"))
+    lines += [f"alert         {_local(at)}  {detail}" for at, detail in journal.events("ALERT", 5)]
+    return "\n".join(lines)
+
+
+def _purchases(journal: Journal, limit: int) -> str:
+    return "\n".join(
+        f"{_local(at)}  {product:5} {pos:2}  {euro(cents):>8}  {state}"
+        + (f"  capture {capture}" if capture else "") + f"\n    {history}"
+        for at, product, pos, cents, state, capture, history in journal.purchases(limit)) or "no purchases"
+
+
+def _same_disk(a: Path, b: Path) -> bool:
+    return a.stat().st_dev == b.stat().st_dev
+
+
+def _backup(journal: Journal, folder: Path, today: date) -> str:
+    """One file per day. secrets.env stays out: secrets must not leave data/."""
+    if _same_disk(folder, config_mod.DATA_DIR):
+        raise ValueError(f"{folder} is on the same disk as the journal, is the stick mounted?")
+    stem = config_mod.JOURNAL.stem
+    target = folder / f"{stem}-{today}.sqlite"
+    journal.backup(target)
+    for old in sorted(folder.glob(f"{stem}-????-??-??.sqlite"))[:-KEEP_BACKUPS]:
+        old.unlink()
+    journal.event("BACKUP", str(target))
+    return f"saved {target}"
+
+
+def run_operator(journal: Journal, cfg: MachineConfig, argv: list[str], today: date | None = None) -> str:
     cmd, *a = argv
+    today = today or date.today()
+    if cmd == "overview":
+        return _overview(journal, cfg, today)
     if cmd == "temps":
         return _temps(journal, float(a[0]) if a else 24)
+    if cmd == "purchases":
+        return _purchases(journal, int(a[0]) if a else 20)
+    if cmd == "cleaned":
+        journal.event("CLEANING", " ".join(a))
+        return "cleaning logged"
+    if cmd == "backup":
+        if len(a) != 1:
+            raise ValueError("usage: backup <folder on another disk>")
+        return _backup(journal, Path(a[0]), today)
     if cmd == "fill":
         if len(a) != (3 if a[1:2] == ["egg"] else 2):
             raise ValueError("usage: fill <positions> egg <laying date> | fill <positions> honey")
-        laid_on = _laying_date(a[2], today or date.today()) if a[1] == "egg" else None
+        laid_on = _laying_date(a[2], today) if a[1] == "egg" else None
         for pos in _positions(cfg, a[0]):
             journal.fill(pos, a[1], laid_on)
     elif cmd == "empty":
@@ -96,6 +175,14 @@ def run_stock(journal: Journal, cfg: MachineConfig, argv: list[str], today: date
             raise ValueError("usage: empty <positions>")
         for pos in _positions(cfg, a[0]):
             journal.empty(pos)
+    elif cmd == "block":
+        for pos in _positions(cfg, a[0]):
+            journal.block(pos, " ".join(a[1:]) or "operator")
+    elif cmd == "unblock":
+        if len(a) != 1:
+            raise ValueError("usage: unblock <positions>")
+        for pos in _positions(cfg, a[0]):
+            journal.unblock(pos)
     items, lines = journal.occupancy(), ["position  level  sector  content"]
     for pos in range(cfg.positions):
         level, sector = cfg.position_to_level_sector(pos)
@@ -164,11 +251,11 @@ def main(argv: list[str] | None = None) -> int:
 
     cfg = config_mod.load(args.params)
     journal = Journal(":memory:" if args.sim else config_mod.JOURNAL)
-    if args.command and args.command[0] in STOCK_COMMANDS:
+    if args.command and args.command[0] in OPERATOR_COMMANDS:
         try:
-            print(run_stock(journal, cfg, args.command))
+            print(run_operator(journal, cfg, args.command))
             return 0
-        except (ValueError, IndexError) as e:
+        except OPERATOR_ERRORS as e:
             print(f"error: {e}", file=sys.stderr)
             return 1
         finally:
@@ -191,11 +278,11 @@ def main(argv: list[str] | None = None) -> int:
                 break
             try:
                 words = shlex.split(line)
-                print(run_stock(journal, cfg, words) if words[0] in STOCK_COMMANDS
+                print(run_operator(journal, cfg, words) if words[0] in OPERATOR_COMMANDS
                       else run_command(svc, words))
             except HalError as e:
                 print(f"HAL ERROR: {e.code} {e.msg}")
-            except (ValueError, IndexError) as e:
+            except OPERATOR_ERRORS as e:
                 print(f"error: {e}")
     finally:
         svc.stop_keepalive()

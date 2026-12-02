@@ -93,6 +93,27 @@ class AppTest(unittest.TestCase):
                 r.steps(10)
                 self.assertEqual(self.leds(), (GREEN, GREEN))
 
+    def test_sale_state_is_journaled_once_per_change(self):
+        r = self.r
+        r.steps(5)
+        r.mech.supply = 0
+        for mv in range(5):                                             # changing values are no new state
+            r.mech.supply = mv
+            r.steps(2)
+        r.mech.supply = 24000
+        r.steps(5, "egg")                                               # an open purchase is not logged
+        self.assertEqual([d for _, d in reversed(r.journal.events("SALE", 10))][-3:],
+                         ["egg: ok, honey: ok", "egg: fault, honey: fault (nicht bereit)",
+                          "egg: ok, honey: ok"])
+
+    def test_operator_block_stops_an_open_purchase_before_the_capture(self):
+        r = self.r
+        r.steps(1, "egg")
+        r.journal.block(0, "operator")
+        r.steps(5, "egg")                                               # paid
+        self.assertIsNone(r.m.p)
+        self.assertEqual(r.journal.purchases(1)[0][4:6], ("FAILED_NO_CHARGE", None))
+
     def test_whole_purchase_with_simulated_payment(self):
         r = self.r
         r.steps(1, "egg")

@@ -1,0 +1,13 @@
+# Started by vending-backup.timer. Install: docs/betrieb.md
+[Unit]
+Description=Vending machine: copy the journal to the USB stick
+After=time-sync.target
+
+[Service]
+Type=oneshot
+User=jochen
+WorkingDirectory=/home/jochen/Verkaufsautomat/software
+Environment=PYTHONPATH=src:firmware/esp32:../cad/lib
+ExecStart=/usr/bin/python3 -m vending.core.service_cli backup /mnt/backup
+# a broken stick must not block forever
+TimeoutStartSec=600

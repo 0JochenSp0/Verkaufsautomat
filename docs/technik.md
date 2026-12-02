@@ -360,7 +360,7 @@ alle 10 Sekunden:
 - **Nach einer Blockade** (`STALL`, `INDEX`, `HOME_FAIL`) fährt der Automat nicht von selbst wieder an. Karussell prüfen, Haupttür öffnen und schließen, dann folgt die Referenzfahrt. Sie läuft nach jedem Öffnen der Haupttür, weil das Karussell am Handrad verdreht sein kann und die Index-Prüfung einen ganzen Sektor Versatz nicht erkennt.
 - **Meldung**, wenn das Karussell 10 min lang nicht bereit ist (auch bei offener Haupttür oder fehlendem ESP32).
 - `service_cli` und der Dienst können den ESP32 nicht gleichzeitig benutzen. Vorher `sudo systemctl stop vending`.
-- Betriebsdoku folgt in `docs/betrieb.md` (M3).
+- Alle Befehle, Meldungen, Wartung und Datensicherung: [`betrieb.md`](betrieb.md).
 
 ---
 

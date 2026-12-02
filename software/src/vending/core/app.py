@@ -76,6 +76,7 @@ class App:
         self._next_check = clock()
         self._down_since: float | None = None
         self._down_sent = False
+        self._sale_state = ""                       # last one in the journal, for `service_cli overview`
         self._note, self._note_until = "", 0.0
 
     def step(self) -> None:
@@ -120,8 +121,9 @@ class App:
         """Keep the carousel configured and homed, find out what can be sold."""
         try:
             problem = self._carousel()
+            short = (problem or "").partition(":")[0]   # without measured values: they change all the time
         except HalError as e:
-            problem = str(e)
+            problem, short = str(e), e.code
         if problem is None:
             self._down_since, self._down_sent = None, False
         elif self._down_since is None:
@@ -132,6 +134,13 @@ class App:
         if self.m.p is None or self.m.p.state == "ORDER_CREATED":
             down = self._home_due or self._show is None
             self.reasons = {x: "fault" if down else self.m.blocked(x) for x in PRODUCTS}
+        if self.m.p is None:
+            state = ", ".join(f"{x}: {r or 'ok'}" for x, r in self.reasons.items())
+            why = short or ("no display" if self._show is None else "")
+            state += f" ({why})" if why else ""
+            if state != self._sale_state:
+                self._sale_state = state
+                self.m.j.event("SALE", state)
 
     def _carousel(self) -> str | None:
         """None = ready, else what is wrong. Homes when needed and allowed."""

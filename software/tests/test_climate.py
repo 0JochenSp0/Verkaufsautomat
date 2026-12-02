@@ -166,12 +166,12 @@ class ClimateTest(unittest.TestCase):
     def test_log_and_cli(self):
         r = Rig(self, air=20.0, box=None)
         r.run(3600)
-        out = service_cli.run_stock(r.j, CFG, ["temps"])
+        out = service_cli.run_operator(r.j, CFG, ["temps"])
         self.assertIn("fridge on: air 20.0", out)
         self.assertIn("box  no values", out)
         self.assertLess(len(r.j.climate_since(1)), 20)                          # not every reading
         r.j.db.execute("DELETE FROM climate")
-        self.assertIn("no temperature", service_cli.run_stock(r.j, CFG, ["temps", "2"]))
+        self.assertIn("no temperature", service_cli.run_operator(r.j, CFG, ["temps", "2"]))
 
     def test_config_is_checked(self):
         with self.assertRaises(ValueError):
