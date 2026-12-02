@@ -9,6 +9,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
+DATA_DIR = REPO_ROOT / "data"          # journal, secrets, cache (gitignored)
 DEFAULT_PARAMS = Path(os.environ.get("VENDING_PARAMS", REPO_ROOT / "cad" / "params" / "params.json"))
 
 try:  # cad/lib/geometry.py is shared with the FreeCAD macros

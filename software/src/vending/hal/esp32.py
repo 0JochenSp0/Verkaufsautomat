@@ -95,14 +95,20 @@ class Esp32Carousel:
         timeout = self.default_timeout if timeout is None else timeout
         with self._lock:
             if self._stale:
-                self._resync()
-            self.t.write_line(line)
+                try:
+                    self._resync()
+                except OSError as e:
+                    raise HalError("IO", str(e)) from e
             try:
+                self.t.write_line(line)
                 parts = self._await_reply(line, timeout)
             except HalError as e:
                 if e.code == "TIMEOUT":
                     self._stale = True
                 raise
+            except OSError as e:            # USB cable pulled (pyserial's SerialException is an OSError)
+                self._stale = True
+                raise HalError("IO", str(e)) from e
             expected = REPLY.get(line.split()[0].upper())
             if expected and (len(parts) < 2 or parts[1] != expected):
                 self._stale = True
@@ -197,11 +203,14 @@ class Esp32Carousel:
 
     def poll_events(self, wait: float = 0.0) -> list[Event]:
         with self._lock:
-            line = self.t.read_line(wait)
-            while line is not None:
-                if line.startswith("EVT "):
-                    self._events.append(Event.parse(line))
-                line = self.t.read_line(0.0)
+            try:
+                line = self.t.read_line(wait)
+                while line is not None:
+                    if line.startswith("EVT "):
+                        self._events.append(Event.parse(line))
+                    line = self.t.read_line(0.0)
+            except OSError as e:
+                raise HalError("IO", str(e)) from e
             out = list(self._events)
             self._events.clear()
             return out

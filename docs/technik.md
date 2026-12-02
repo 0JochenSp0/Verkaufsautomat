@@ -298,11 +298,13 @@ Jeder Übergang wird in SQLite (WAL, `synchronous=FULL`) geschrieben, **bevor** 
 | Letzter Journal-Zustand | Aktion |
 |---|---|
 | RESERVED, ORDER_CREATED, APPROVED | Keine Capture. Die Order verfällt, die Reservierung wird aufgehoben. |
-| POSITIONED | Order-Status abfragen. Bei COMPLETED wie PAID, sonst keine Capture. |
+| POSITIONED | Order-Status abfragen. Bei COMPLETED wie PAID, sonst nach 30 s Wartezeit ohne Belastung beenden. Keine Capture. |
 | PAID (nicht entriegelt) | Rückerstattung + Meldung |
-| UNLOCKED, Klappe nie geöffnet | Rückerstattung + Meldung |
+| UNLOCKED, Klappe nie geöffnet | Schloss verriegeln, Rückerstattung + Meldung, Fach gesperrt bis zur Kontrolle (Ware könnte weg sein) |
 | UNLOCKED, Klappe war offen | Ware gilt als ausgegeben, Meldung zur Prüfung an den Betreiber |
 | REFUND | Rückerstattung idempotent wiederholen |
+
+Dieselbe Klärung läuft im Betrieb, wenn eine Capture 60 s lang unklar bleibt. Bis der offene Kauf geklärt ist, gibt es keinen neuen Verkauf. Lehnt PayPal eine Rückerstattung ab, endet der Kauf in `REFUND_FAILED` mit Meldung an den Betreiber. Bei einem Schlossfehler wird die ganze Ebene gesperrt.
 
 **Verkaufsbereitschaft:** Uhr synchronisiert (NTP, keine RTC), Karussell referenziert, kein Fault, 24 V im Fenster, Haupttür zu, kein Servicemodus. Eier zusätzlich: Temperatur im Fenster, Fühler ok, Legedatum + 28 Tage nicht erreicht. Daraus ergibt sich direkt die LED-Farbe.
 

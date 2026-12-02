@@ -76,7 +76,8 @@ firmware/esp32/flash.sh                                           # ESP32 komple
 - **Eine Firmware-Logik, zwei Laufzeiten:** `firmware/esp32/carousel_fw/` (`machine_logic.Machine`, `protocol.Dispatcher`) läuft auf dem ESP32 *und* im Simulator. `vending.hal.sim` importiert genau diesen Code: `FakeMechanics` ersetzt die Pins, `SimTransport` speist Zeilen direkt in den `Dispatcher`. Tests und `--sim` prüfen damit die echte Firmware samt Protokoll. Nur `firmware/esp32/main.py` (Pins, WDT, stdin-Protokoll, Schrittschleife) und `flash.sh` ist hardwaregebunden und ungetestet.
 - **Kette:** `core.service_cli` → `core.motion_service.MotionService` (Position → Ebene/Sektor, Keepalive-Thread) → `hal.esp32.Esp32Carousel` (Zeilenprotokoll, sammelt `EVT`) → `SerialTransport` (UART) oder `SimTransport`.
 - **Konfiguration:** `vending.config.load()` leitet `MachineConfig` aus `cad/params/params.json` ab. `MotionService.connect()` schickt nach jedem (Re)Connect alle Werte als `CFG` an den ESP32, denn der startet nach einem Reset mit Defaults.
-- **Noch leer (Platzhalter für M2/M3):** `vending.payment`, `vending.ui`, `vending.climate`. Journal, Kaufzustandsmaschine und Recovery existieren noch nicht.
+- **Kauf:** `core.purchase.PurchaseMachine` (`tick()`-gesteuert, ein Thread) → `core.journal.Journal` (SQLite: Käufe, Bestand, Ereignisse), `MotionService`, `payment.PaymentProvider` (bisher nur `payment.sim.SimPayment`). Ein offener Kauf wird nach dem Start zuerst geklärt, ohne Capture und ohne Entriegeln. `tests/test_purchase.py` simuliert Strom-, Netz- und Prozessausfall.
+- **Noch leer (Platzhalter für M2/M3):** `vending.ui`, `vending.climate`. Echter PayPal-Client und Hauptprogramm fehlen noch.
 
 ## Stand
 - M0 (Gerüst) ist erledigt. M1 (Karussell-Prototyp) läuft: Geometrierechner, Karussell-Makro, HAL, Simulator, ESP32-Firmware (noch nicht am Gerät getestet) und Service-CLI.

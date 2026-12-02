@@ -28,7 +28,7 @@ Software, ohne Hardware:
 - [x] TMC2209-`setup()` bei jedem `HOME` erneut schreiben (nach einem Ausfall der Motorsicherung stehen die Register auf Defaults).
 - [x] `CFG levels` liest in der Firmware die Klappeneingänge neu ein. Die Korrektur in `SimTransport.write_line` entfällt dann, damit der Simulator nichts verdeckt.
 - [x] `SerialTransport.read_line(0)` liest wirklich einmal von der Schnittstelle (heute zeigt `events` nur, was der Keepalive zufällig mitgenommen hat).
-- [ ] Datenordner zentral: `vending.config.DATA_DIR = REPO_ROOT / "data"`, alle Pfade (Journal, Secrets, Cache) davon ableiten. Offen bis M2: Heute nutzt nur `flash.sh` den Ordner (`data/cache`). Die Konstante kommt mit dem Journal, vorher wäre sie ungenutzter Code.
+- [x] Datenordner zentral: `vending.config.DATA_DIR = REPO_ROOT / "data"`, alle Pfade (Journal, Secrets, Cache) davon ableiten. Die Konstante ist da (2026-12-02), das Hauptprogramm (M2) nutzt sie für das Journal.
 
 Hardware (Betreiber):
 - [ ] Teile nach `docs/bom/m1.md` beschaffen. Motor mit **zweitem Wellenende** oder Getriebe mit Handrad-Aufnahme wählen (Notbetrieb, siehe M3).
@@ -44,15 +44,17 @@ Abnahme:
 
 ## M2 – Zahlung in der PayPal-Sandbox
 - [ ] PayPal-Client (OAuth, Orders, Capture, Refund, Request-Id)
-- [ ] Kauf-Zustandsmaschine mit SQLite-Journal und Recovery. `UNLOCK` wird nie automatisch wiederholt. Nach einem Timeout entscheidet `STATUS`.
-- [ ] Hardware-Ereignisse (`EVT`, FAULT, `HalError`) mit Zeitstempel in einer SQLite-Tabelle speichern
+- [x] Kauf-Zustandsmaschine mit SQLite-Journal und Recovery (`core/purchase.py`, `core/journal.py`, 2026-12-02). `UNLOCK` wird nie automatisch wiederholt. Nach einem Timeout entscheidet `STATUS`. Sektorwahl (Eier nach Legedatum, Honig kürzester Weg) ist enthalten.
+- [ ] ⚠️ PayPal-Client: Capture-Status `PENDING` behandeln (Order ist `COMPLETED`, Geld aber noch nicht da). Das Sim-PayPal kennt den Fall nicht.
+- [ ] Hauptprogramm: `PurchaseMachine` mit `DATA_DIR`, Uhrprüfung (NTP) und `ensure_homed()` beim Start verbinden. Nach einem FAULT bleibt der Verkauf gesperrt, bis jemand neu referenziert: Ablauf festlegen.
+- [x] Hardware-Ereignisse (`EVT`, FAULT, `HalError`) mit Zeitstempel in einer SQLite-Tabelle speichern
 - [ ] Display-UI (pygame, kleines Display, QR mit segno, Countdown, Produkt, Preis, Grundpreis) und Bedienung nach ADR 0011: Taster A/B/Abbruch (Wechsel und Abbruch ohne Capture), Sektorwahl (Eier: ältestes Legedatum zuerst, Honig: kürzester Weg)
 - [ ] Taster-LEDs (F13): Zustand je Produkt aus Bestand und Sperren ableiten (grün, rot, grün blinkend, aus). Neue HAL-Schnittstelle mit Simulator, Sim-Test jeder Sperre → rot
 - [ ] BOM M2/M3 ([`bom/m2-m3.md`](bom/m2-m3.md)) beim Bestellen prüfen und mit echten Typen ergänzen
 - [ ] Benachrichtigungen nur bei FAULT, Temperaturalarm, Zahlungsfehler oder Rückerstattung und leerem Bestand (F8). Normale Neustarts nur ins Journal.
 - [ ] Autostart als systemd-Dienst (`Restart=always`, `WatchdogSec`, `sd_notify` per stdlib-Socket), läuft als normaler Benutzer (ADR 0010)
 - [ ] Abnahme: alle Sonderfälle aus konzept.md §6 als Sim-Tests und manuell in der Sandbox, Stromausfalltest in jedem Zustand
-- [ ] Abnahme: randomisierter Sim-Test mit festem Seed, ≥ 100 Läufe, Stromausfall bzw. Netzabbruch an zufälliger Stelle. Invarianten: keine Capture ohne Positionierung, keine doppelte Capture, bezahlt und nicht ausgegeben → Rückerstattung.
+- [x] Abnahme (2026-12-02, 150 Läufe, dazu Absturz nur des Pi-Prozesses): randomisierter Sim-Test mit festem Seed, ≥ 100 Läufe, Stromausfall bzw. Netzabbruch an zufälliger Stelle. Invarianten: keine Capture ohne Positionierung, keine doppelte Capture, bezahlt und nicht ausgegeben → Rückerstattung.
 - [ ] Abnahme Sandbox: Netzwerk in jedem Kaufzustand trennen → keine Entriegelung ohne Capture
 
 ## M3 – Einbau in den Kühlschrank
