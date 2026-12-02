@@ -26,7 +26,7 @@
 - **Laufzeit (ADR 0010):** System-Python, Abhängigkeiten nur aus apt (`python3-serial`, `gpiod`, ab M2 `python3-pygame`, `python3-segno`), `esptool`, `mpremote` und `ruff` per pipx (esptool: apt-Paket ohne ESP32-Stub, ADR 0012). Kein Docker, keine venv, keine neuen pip-Abhängigkeiten. Aufruf aus `software/` mit `PYTHONPATH=src:firmware/esp32:../cad/lib`, Daten in `data/` der Repo-Wurzel (von `software/` aus `../data`). Seriell `/dev/esp32` (udev-Symlink, ADR 0012).
 - **Tests:** `unittest`-kompatibel (stdlib, damit sie ohne pip auf dem Pi laufen), pytest als Runner erlaubt. Jede Änderung an Zahlung oder Zustandsmaschine braucht einen Simulator-Test.
 - **Python:** ≥ 3.11, Typannotationen, `ruff` für Stil und Lint. Möglichst wenige Abhängigkeiten.
-- **ESP32-Firmware** (`software/firmware/esp32`): MicroPython. Die Logik liegt in reinen Modulen ohne `machine`-Import, damit sie unter CPython testbar ist. `main.py` darf nichts mit `print` ausgeben, weil UART0 gleichzeitig Protokoll, REPL und Bootloader ist. Strapping-Pins sind tabu (`electronics/pinout.md`).
+- **ESP32-Firmware** (`software/firmware/esp32`): MicroPython. Die Logik liegt in reinen Modulen ohne `machine`-Import, damit sie unter CPython testbar ist. MicroPython kann weniger als CPython (z. B. kein `Exception.__init__(self, …)`), Änderungen deshalb immer auch am Gerät prüfen. `main.py` darf nichts mit `print` ausgeben, weil UART0 gleichzeitig Protokoll, REPL und Bootloader ist. Strapping-Pins sind tabu (`electronics/pinout.md`).
 - **Protokoll Pi↔ESP32:** Zeilenbasiert, ASCII, `CMD arg…\n` → `OK …` / `ERR code …` / asynchron `EVT …`. Spezifiziert in `docs/protocol-esp32.md`.
 - **Secrets** (PayPal Client-ID und Secret) liegen nur in `data/secrets.env` in der Repo-Wurzel (gitignored, `chmod 600`), niemals im Repo.
 - **ADRs:** Neue Architekturentscheidungen kommen als `docs/adr/NNNN-titel.md` (Kontext, Entscheidung, Alternativen, Folgen).
@@ -83,7 +83,7 @@ firmware/esp32/flash.sh                                           # ESP32 komple
 - **Der echte PayPal-Client fehlt noch.**
 
 ## Stand
-- M0 (Gerüst) ist erledigt. M1 (Karussell-Prototyp) läuft: Geometrierechner, Karussell-Makro, HAL, Simulator, ESP32-Firmware (noch nicht am Gerät getestet) und Service-CLI.
+- M0 (Gerüst) ist erledigt. M1 (Karussell-Prototyp) läuft: Geometrierechner, Karussell-Makro, HAL, Simulator, ESP32-Firmware (Protokoll v2 läuft auf dem Gerät, 2026-12-02, aber ohne Motor, Sensoren und Schlösser) und Service-CLI.
 - Umgebung: Git ist eingerichtet (Branch `main`, Remote `origin` = `git@github-verkaufsautomat:0JochenSp0/Verkaufsautomat.git`). Der SSH-Alias `github-verkaufsautomat` in `~/.ssh/config` nutzt den Deploy-Key `~/.ssh/verkaufsautomat_deploy` mit Schreibrecht. GitHub-CLI `gh` liegt in `~/.local/bin` (Release-Binary, Update manuell, nicht eingeloggt). Docker ist abgeschafft (ADR 0010). Ob `python3-serial`, pipx, `esptool`, `mpremote` und `ruff` schon installiert sind, mit `which`/`python3 -c 'import serial'` prüfen, die Installation macht der Nutzer selbst. FreeCAD fehlt.
 
 ## graphify

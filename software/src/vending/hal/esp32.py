@@ -12,6 +12,7 @@ from typing import Protocol
 from vending.hal.interfaces import CarouselStatus, Event, HalError
 
 SUPPORTED_PROTO = 2
+BOOT_S = 2          # the ESP32 loses everything sent while it boots
 # keyword after "OK" for each command; anything else is a reply to some other request
 REPLY = {"PING": "PONG", "CFG": "CFG", "HOME": "AT", "GOTO": "AT", "JOG": "POS", "UNLOCK": "UNLOCKING",
          "LOCK": "LOCKED", "STATUS": "STATUS", "CLEAR": "CLEARED", "DISABLE": "DISABLED"}
@@ -60,7 +61,7 @@ class SerialTransport:
             termios.tcsetattr(self._fd, termios.TCSANOW, attrs)
         if self._failed:
             self._failed = False
-            time.sleep(2)       # a freshly plugged ESP32 is still booting, a PING now would be lost
+            time.sleep(BOOT_S)  # freshly plugged
 
     def _io(self, op: Callable[[], bytes | int | None]) -> bytes | int | None:
         try:
@@ -149,6 +150,9 @@ class Esp32Carousel:
             if resp.startswith("EVT "):
                 self._events.append(Event.parse(resp))
                 continue
+            if resp.startswith("rst:0x"):       # boot banner: the request died with the old firmware run
+                time.sleep(BOOT_S)
+                raise HalError("TIMEOUT", f"{line}: ESP32 was reset")
             parts = resp.split()
             if parts and parts[0] == "OK":
                 return parts

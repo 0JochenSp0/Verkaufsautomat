@@ -30,7 +30,7 @@ class Fault:
 
 class MotionError(Exception):
     def __init__(self, code, msg=""):
-        Exception.__init__(self, code)
+        super().__init__(code)      # Exception.__init__(self, ...) does not exist in MicroPython
         self.code = code
         self.msg = msg
 

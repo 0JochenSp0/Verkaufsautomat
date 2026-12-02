@@ -3,14 +3,15 @@
 import collections
 import os
 import unittest
+from unittest import mock
 
 import _paths  # noqa: F401
 
 from vending import config as config_mod
 from vending.core import service_cli
 from vending.core.motion_service import MotionService
-from vending.hal.interfaces import HalError
 from vending.hal.esp32 import Esp32Carousel, SerialTransport
+from vending.hal.interfaces import HalError
 from vending.hal.sim import FakeMechanics, SimTransport
 
 
@@ -175,6 +176,17 @@ class RequestMatchingTest(unittest.TestCase):
         self.assertEqual(cm.exception.code, "TIMEOUT")
         self.assertEqual(d.status().sector, 1)       # not confused by the late "OK AT 1"
         self.assertEqual(t.written, ["GOTO 1", "PING", "STATUS"])
+
+    def test_reset_ends_the_wait_at_once(self):
+        boot = ["Traceback (most recent call last):", "ets Jun  8 2016 00:22:57",
+                "rst:0xc (SW_CPU_RESET),boot:0x13"]
+        t = ScriptedTransport([boot, ["OK PONG 2"], [STATUS_OK]])
+        d = Esp32Carousel(t)
+        with mock.patch("vending.hal.esp32.time.sleep") as sleep, self.assertRaises(HalError) as cm:
+            d.goto(1)
+        self.assertEqual((cm.exception.code, sleep.call_count), ("TIMEOUT", 1))
+        self.assertIn("reset", cm.exception.msg)
+        self.assertEqual(d.status().sector, 1)
 
     def test_wrong_keyword_and_wrong_sector_are_errors(self):
         d = Esp32Carousel(ScriptedTransport([["OK AT 3"]]))

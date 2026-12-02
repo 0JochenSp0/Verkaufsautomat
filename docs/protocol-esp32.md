@@ -6,7 +6,7 @@ Implementierung: `software/firmware/esp32/carousel_fw/protocol.py` (ESP32), `sof
 
 ## Transport und Update (ADR 0007, 0012)
 - Pi `/dev/esp32` (USB, udev-Symlink) ↔ CP2102 auf dem DevKit ↔ ESP32 **UART0** (GPIO3/1). Dieselbe Leitung dient dem ROM-Bootloader und der MicroPython-REPL. DTR und RTS bleiben beim Öffnen gemeinsam gesetzt (Linux-Default). Werden sie einzeln umgeschaltet, setzt die Auto-Reset-Schaltung den ESP32 zurück.
-- Nach jedem Reset sendet der ESP32 Bootmeldungen. Der Pi verwirft alle Zeilen, die nicht mit `OK`, `ERR` oder `EVT` beginnen.
+- Nach jedem Reset sendet der ESP32 Bootmeldungen. Der Pi verwirft alle Zeilen, die nicht mit `OK`, `ERR` oder `EVT` beginnen. Ausnahme: Kommt während einer Anfrage die Bootmeldung `rst:0x…`, gilt die Anfrage sofort als verloren (`TIMEOUT`), statt bis zum Zeitlimit zu warten (2026-12-02).
 - Die Firmware liest über `sys.stdin`, Ctrl-C (0x03) ist abgeschaltet. Ein Absturz landet in der REPL, der WDT resettet dann nach 3 s.
 - **Update:** `software/firmware/esp32/flash.sh`. esptool versetzt den ESP32 über DTR/RTS (Auto-Reset-Schaltung des DevKits) in den Bootloader, das Skript flasht das MicroPython-Image komplett neu und kopiert die Dateien mit `mpremote`. Die Konfiguration schickt der Pi danach wie bei jedem Connect als `CFG`.
 

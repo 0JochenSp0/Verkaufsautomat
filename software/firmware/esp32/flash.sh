@@ -30,5 +30,14 @@ sleep 3
 cd "$SW"
 PYTHONPATH=src python3 -c "
 from vending.hal.esp32 import Esp32Carousel, SerialTransport
-print('PONG, protocol v%d' % Esp32Carousel(SerialTransport('$PORT')).ping())
+from vending.hal.interfaces import HalError
+d = Esp32Carousel(SerialTransport('$PORT'))
+print('PONG, protocol v%d' % d.ping())
+try:
+    d.configure({'nonsense': 1})
+except HalError as e:
+    assert e.code == 'BAD_KEY', e      # errors use MicroPython features the simulator cannot check
+else:
+    raise SystemExit('nonsense command was accepted')
+print('refused command ok, protocol v%d' % d.ping())
 "

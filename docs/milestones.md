@@ -102,8 +102,9 @@ Noch nicht entschieden. Übernommen ist bisher nur die Boxheizung (ADR 0009) und
 - [ ] 🔶 Fachaufteilung vor dem CAD: gemeinsames 45°-Raster mit 8 Index-Magneten, Honig-Ebenen 8 Fächer, Eier-Ebenen jede zweite Position (4). Mit 4+8+8 = 20 statt 12 Fächern, Eier liegen dann auf einer festen Ebene mit eigenem Fühler.
 - [ ] ⚠️ Eier-Fühler: Bei universalen Fächern können Eier auf jeder Ebene liegen. Entweder feste Eier-Ebene (siehe oben) oder 1 Fühler je Ebene.
 - [ ] ⚠️ Winter: StallGuard-Schwelle und Getriebefett bei −10 °C prüfen (Fehlauslösung legt den Honigverkauf lahm), Fett für tiefe Temperaturen.
-- [ ] M1: echte Schrittrate der MicroPython-Schleife messen (Schleifenzeit wird in `sleep_us` nicht abgezogen). Zehnmal `/dev/esp32` öffnen und schließen, `STATUS` bleibt `cfg=1`.
-- [x] `STATUS cfg=1` erst nach dem abschließenden `CFG done 1` aus `connect()`, ein abgebrochenes `connect()` bleibt `cfg=0` (Protokoll v2, 2026-12-02). ⚠️ Der ESP32 muss dafür neu geflasht werden.
+- [ ] M1: echte Schrittrate der MicroPython-Schleife messen (Schleifenzeit wird in `sleep_us` nicht abgezogen).
+- [x] Zehnmal `/dev/esp32` öffnen und schließen, `STATUS` bleibt `cfg=1` (10 von 10, 2026-12-02, ESP32 ohne Verdrahtung). Dabei gefunden und behoben: Jeder abgelehnte Befehl ließ die Firmware abstürzen (MicroPython), und nach einem ESP32-Reset wartete der Pi minutenlang. Jetzt nach 2 s wieder bereit.
+- [x] `STATUS cfg=1` erst nach dem abschließenden `CFG done 1` aus `connect()`, ein abgebrochenes `connect()` bleibt `cfg=0` (Protokoll v2, 2026-12-02). Geflasht am 2026-12-02.
 - [ ] M2: `user_action=PAY_NOW`, `return_url` auf eine statische Seite, Countdown 5 min (entschieden 2026-12-02). Keine Zahlerdaten (Name, E-Mail) ins Journal, nur Order- und Capture-IDs.
 - [ ] M2: HDMI-Display mit dünnem, flexiblem Kabel bevorzugen (SPI-Displays mit KMS unter Trixie sind fehleranfällig). QR durch das Polycarbonat bei Sonne scannen.
 - [ ] M3: Kältemittel auf dem Typenschild prüfen (R600a: keine schaltenden Kontakte im Innenraum). Türschalter für Licht und Lüfter mit der neuen Tür betätigen. Karussell als freistehender Rahmen, nicht in die Innenwand schrauben. DS18B20 im 10-s-Takt statt jede Sekunde (≈ 750 ms je Messung).
