@@ -21,6 +21,7 @@ from datetime import date
 from pathlib import Path
 
 from vending import config as config_mod
+from vending.climate import Climate
 from vending.core.journal import PRODUCTS, Journal
 from vending.core.motion_service import MotionService
 from vending.core.notify import Telegram, read_env, sd_notify
@@ -70,6 +71,7 @@ class App:
         self.test_approve, self.clock = test_approve, clock
         self.reasons: dict[str, str | None] = dict.fromkeys(PRODUCTS, "fault")
         self._connect_due = self._home_due = True   # nobody knows what happened while we were not running
+        self.door_open = False                      # last known
         self._inspected = False                     # main door was open since the last mechanical fault
         self._next_check = clock()
         self._down_since: float | None = None
@@ -140,7 +142,8 @@ class App:
         if not st.configured:                       # ESP32 was reset
             self._connect_due = True
             return "ESP32 neu gestartet"
-        if not st.door_closed:                      # the operator may turn the carousel by hand
+        self.door_open = not st.door_closed
+        if self.door_open:                          # the operator may turn the carousel by hand
             self._home_due = self._inspected = True
             self._press("cancel")
             return "Haupttür offen"
@@ -278,10 +281,11 @@ def main(argv: list[str] | None = None) -> int:
 
     terminal, show = None, None
     if args.sim:
-        from vending.hal.sim import FakeMechanics, SimPanel, SimTransport
+        from vending.hal.sim import FakeMechanics, SimPanel, SimRelays, SimThermometers, SimTransport
 
         mech = FakeMechanics(cfg.steps_per_rev, cfg.sectors_per_level, cfg.levels, cfg.home_offset_steps)
         transport, panel = SimTransport(mech, clock=time.monotonic), SimPanel()
+        probes, relays = SimThermometers(), SimRelays()
         terminal = Terminal(panel, mech)
         show = terminal.show
         journal = Journal(":memory:")
@@ -291,9 +295,12 @@ def main(argv: list[str] | None = None) -> int:
             else:
                 journal.fill(pos, "honey")
     else:
-        from vending.hal.panel import GpioPanel
+        from vending.hal.gpio import GpioPanel, GpioRelays
+        from vending.hal.w1 import W1Thermometers
 
         panel = GpioPanel()                 # before the journal: fails if another instance is running
+        relays = GpioRelays()
+        probes = W1Thermometers(cfg.climate.probe_ids)
         transport = SerialTransport(args.port)
         journal = Journal(config_mod.JOURNAL)
         try:
@@ -305,13 +312,12 @@ def main(argv: list[str] | None = None) -> int:
 
     motion = MotionService(
         Esp32Carousel(transport, move_timeout=cfg.move_timeout_s(cfg.steps_per_rev, cfg.home_speed_sps)), cfg)
+    climate = Climate(cfg.climate, probes, relays, journal, alert)
     pay = SimPayment()
     machine = PurchaseMachine(
         journal, motion, pay, cfg.prices_cents,
         clock_ok=Path("/run/systemd/timesync/synchronized").exists,
-        # shortcut: no temperature probes yet, so real eggs stay locked until vending.climate exists (M3)
-        egg_lock=lambda: None if args.sim else "no probe",
-        alert=alert)
+        egg_lock=climate.egg_lock, alert=alert)
     app = App(machine, motion, panel, show, alert, test_approve=pay.approve)
 
     stop = False
@@ -326,11 +332,14 @@ def main(argv: list[str] | None = None) -> int:
     sd_notify("READY=1")
     try:
         while not stop and (terminal is None or terminal.read()):
+            climate.tick(app.door_open)
             app.step()
             sd_notify("WATCHDOG=1")
             time.sleep(LOOP_S)
     finally:
+        relays.close()
         panel.close()
+        probes.close()
         motion.stop_keepalive()
         transport.close()
         journal.close()

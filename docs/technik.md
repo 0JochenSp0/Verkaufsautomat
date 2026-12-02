@@ -310,7 +310,7 @@ Dieselbe Klärung läuft im Betrieb, wenn eine Capture 60 s lang unklar bleibt. 
 
 ### 4.5 Temperaturregelung (Pi, `vending.climate`)
 
-Der Pi schaltet den Kühlschrank über K1 ein und aus (Schließer, stromlos = aus). Das Originalthermostat steht auf „kalt“ und ist nur der Backstop gegen Frost. Fällt der Pi aus, geht der Kühlschrank aus und die Eier werden über die Temperaturgrenze gesperrt. Startwerte, in M3 als Parameter in `params.json`, am Gerät nachjustieren:
+Der Pi schaltet den Kühlschrank über K1 ein und aus (Schließer, stromlos = aus). Das Originalthermostat steht auf „kalt“ und ist nur der Backstop gegen Frost. Fällt der Pi aus, geht der Kühlschrank aus und die Eier werden über die Temperaturgrenze gesperrt. Startwerte, als Parameter unter `climate` in `params.json`, am Gerät nachjustieren:
 
 | Größe | Wert | Begründung |
 |---|---|---|
@@ -322,17 +322,18 @@ Der Pi schaltet den Kühlschrank über K1 ein und aus (Schließer, stromlos = au
 | Starts pro Stunde | ≤ ≈ 5 | ergibt sich aus den Mindestzeiten |
 | Anlaufsperre nach Boot / Stromausfall | 6 min | Druck nach kurzem Netzausfall noch nicht ausgeglichen |
 | Laufzeitalarm | > 60 min am Stück ohne Ausschaltgrenze | Tür offen, Verflüssiger verdeckt, Kältemittelverlust |
-| Kälte-Alarm | Luft < 9 °C bei Relais aus | Relais klebt → Eier sperren, Meldung |
+| Kälte-Alarm | Relais seit 10 min aus, Haupttür zu, Luft fällt in 20 min um ≥ 1,5 K | Relais klebt → Meldung. Seit 2026-12-02 statt „Luft < 9 °C“, das im Winter täglich ausgelöst hätte. ⚠️ Schwelle am Gerät einstellen. Die Eier sperrt die Temperaturgrenze |
+| Eier-Sperre, Verzögerung | 15 min, beim Sperren und beim Freigeben | kurze Ausreißer zählen nicht. Beim Start gilt sofort der erste Messwert |
 | Fühlerfehler (fehlt, CRC, 85 °C / −127 °C) | Relais aus, Eier sperren | ohne Messwert keine Kühlung |
 
 ```
-jede Sekunde:
+alle 10 Sekunden:
   t = Luftfühler; jetzt = monotone Uhr
   wenn Fühlerfehler                      → AUS (sofort), Eier sperren
   sonst wenn AN  und t ≤ 11,0 und jetzt − an_seit  ≥ 5 min  → AUS
   sonst wenn AUS und t ≥ 13,5 und jetzt − aus_seit ≥ 6 min
                        und jetzt − boot ≥ 6 min             → AN
-  Alarme: AN länger als 60 min; AUS und t < 9 °C
+  Alarme: AN länger als 60 min; AUS und t fällt schnell
   jeder Schaltvorgang mit Grund ins Temperaturlog (SQLite)
 ```
 
@@ -341,6 +342,12 @@ jede Sekunde:
 **Winter:** Es gibt keinen Außenfühler und keine eigene Winterlogik. Liegt die Umgebung unter +10 °C, erreicht der Innenraum die Einschaltschwelle von 13,5 °C nicht, und der Kompressor läuft nicht an. Fällt die Eier-Ebene unter 10 °C, sperrt die Eier-Sperre automatisch. Honig bleibt verkaufbar. Eine Innenraumheizung gibt es nicht (Q8 entschieden).
 
 **Elektronikbox (ADR 0009):** Die PTC-Heizung an GPIO22 läuft, wenn die Box unter +5 °C liegt oder weniger als 3 K über der Innenluft (Werte als Parameter). Bei einem Fehler des Boxfühlers bleibt sie an (der PTC begrenzt sich selbst), dazu eine Meldung. ⚠️ Gegen Kondensat zählt der Abstand zur Innenluft. ⚠️ Nach einem Stromausfall im Winter muss der Pi kalt booten, bevor er heizt.
+
+**Umsetzung (2026-12-02):** `vending.climate.Climate`, Fühler über den 1-Wire-Treiber (`hal/w1.py`, eigener Thread), Relais in `hal/gpio.py`. Messwerte kommen alle 5 min und bei jedem Schaltvorgang in die Tabelle `climate` des Journals, Anzeige mit `service_cli temps [Stunden]`.
+
+**Fühler einrichten:** `dtoverlay=w1-gpio` in `/boot/firmware/config.txt`, neu starten, `ls /sys/bus/w1/devices`. Die Namen (`28-…`) in `params.json` unter `climate.probe_ids` eintragen. Welcher Fühler welcher ist, zeigt Anwärmen mit der Hand. ⚠️ Ohne Eintrag sind die Eier gesperrt, der Kühlschrank ist aus und die Boxheizung an.
+
+⚠️ **Absturz:** Auf dem Pi behalten GPIO-Ausgänge ihren Zustand, wenn ein Prozess stirbt (`persist_gpio_outputs`). Der Dienst schaltet deshalb mit `ExecStopPost` Relais, Heizung und LEDs ab. Von Hand gestartet fehlt dieser Schutz bei `kill -9`.
 
 **Umluftlüfter (nur bei Bedarf):** Zeigt der 72-h-Test zwischen den Ebenen mehr als 2 K Unterschied, kommt ein 24-V-Lüfter (ca. 1 W) dazu, dauerhaft an 24 V, ohne GPIO.
 

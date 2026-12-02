@@ -67,5 +67,22 @@
     "keepalive_s": 2,
     "supply_min_mv": 21600,
     "supply_max_mv": 26400
+  },
+  "climate": {
+    "_todo": "probe_ids: folder names in /sys/bus/w1/devices (28-...), without them eggs stay locked and the fridge off. cold_*: tune on the real fridge",
+    "probe_ids": {"air": "", "egg": "", "box": ""},
+    "fridge_on_c": 13.5,
+    "fridge_off_c": 11.0,
+    "min_on_s": 300,
+    "min_off_s": 360,
+    "max_on_s": 3600,
+    "egg_min_c": 10.0,
+    "egg_max_c": 15.0,
+    "egg_delay_s": 900,
+    "cold_settle_s": 600,
+    "cold_window_s": 1200,
+    "cold_drop_k": 1.5,
+    "heater_on_c": 5.0,
+    "heater_above_air_k": 3.0
   }
 }

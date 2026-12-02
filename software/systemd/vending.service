@@ -12,6 +12,8 @@ SupplementaryGroups=dialout gpio video render input
 WorkingDirectory=/home/jochen/Verkaufsautomat/software
 Environment=PYTHONPATH=src:firmware/esp32:../cad/lib SDL_VIDEODRIVER=kmsdrm PYTHONUNBUFFERED=1
 ExecStart=/usr/bin/python3 -m vending.core.app
+# the kernel keeps GPIO outputs as they are when a process dies: fridge, heater and LEDs off
+ExecStopPost=/usr/bin/gpioset -c gpiochip0 -t 0 17=0 22=0 12=0 16=0 20=0 21=0
 Restart=always
 RestartSec=5
 # longer than the longest blocking call (homing, up to about 200 s)

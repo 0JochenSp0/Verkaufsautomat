@@ -67,11 +67,13 @@ class Panel(Protocol):
     def close(self) -> None: ...                # LEDs off = out of service
 
 
-class Thermometer(Protocol):  # M3: DS18B20 via 1-Wire
-    def read_c(self) -> float: ...
+class Thermometers(Protocol):
+    """Temperature probes: "air", "egg" (egg level), "box" (electronics)."""
+
+    def read(self) -> dict[str, float | None]: ...      # °C, None = failed. Must not block.
+    def close(self) -> None: ...
 
 
-class Relay(Protocol):  # M3: fridge compressor, heaters
-    def set(self, on: bool) -> None: ...
-    @property
-    def is_on(self) -> bool: ...
+class Relays(Protocol):
+    def set(self, name: str, on: bool) -> None: ...     # "fridge", "heater"
+    def close(self) -> None: ...                        # everything off

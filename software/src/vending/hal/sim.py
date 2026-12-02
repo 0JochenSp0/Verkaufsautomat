@@ -200,3 +200,25 @@ class SimPanel:
 
     def close(self) -> None:
         self.leds = dict.fromkeys(self.leds, (False, False))
+
+
+class SimThermometers:
+    def __init__(self, air: float | None = 12.0, egg: float | None = 12.0, box: float | None = 17.0):
+        self.t = {"air": air, "egg": egg, "box": box}
+
+    def read(self) -> dict[str, float | None]:
+        return dict(self.t)
+
+    def close(self) -> None:
+        pass
+
+
+class SimRelays:
+    def __init__(self) -> None:
+        self.on = {"fridge": False, "heater": False}
+
+    def set(self, name: str, on: bool) -> None:
+        self.on[name] = on
+
+    def close(self) -> None:
+        self.on = dict.fromkeys(self.on, False)

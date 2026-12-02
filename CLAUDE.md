@@ -78,8 +78,9 @@ firmware/esp32/flash.sh                                           # ESP32 komple
 - **Kette:** `core.service_cli` → `core.motion_service.MotionService` (Position → Ebene/Sektor, Keepalive-Thread) → `hal.esp32.Esp32Carousel` (Zeilenprotokoll, sammelt `EVT`) → `SerialTransport` (UART) oder `SimTransport`.
 - **Konfiguration:** `vending.config.load()` leitet `MachineConfig` aus `cad/params/params.json` ab. `MotionService.connect()` schickt nach jedem (Re)Connect alle Werte als `CFG` an den ESP32, denn der startet nach einem Reset mit Defaults.
 - **Kauf:** `core.purchase.PurchaseMachine` (`tick()`-gesteuert, ein Thread) → `core.journal.Journal` (SQLite: Käufe, Bestand, Ereignisse), `MotionService`, `payment.PaymentProvider` (bisher nur `payment.sim.SimPayment`, PayPal ist zurückgestellt). Ein offener Kauf wird nach dem Start zuerst geklärt, ohne Capture und ohne Entriegeln. `tests/test_purchase.py` simuliert Strom-, Netz- und Prozessausfall.
-- **Hauptprogramm:** `core.app.App.step()` ist die einzige Schleife: `PurchaseMachine.tick()`, Karussell-Aufsicht (Konfiguration, Referenzfahrt, Sperre nach Blockade bis zum Öffnen der Haupttür), Taster und LEDs (`hal.panel.GpioPanel` / `hal.sim.SimPanel`), Anzeige (`ui.View` → `ui.display.Screen`). `core.notify` enthält Telegram und `sd_notify`. Zahlung simuliert, Journal `data/journal-test.sqlite`.
-- **Noch leer (Platzhalter für M3):** `vending.climate`. Der echte PayPal-Client fehlt noch.
+- **Hauptprogramm:** `core.app.App.step()` ist die einzige Schleife: `PurchaseMachine.tick()`, Karussell-Aufsicht (Konfiguration, Referenzfahrt, Sperre nach Blockade bis zum Öffnen der Haupttür), Taster und LEDs (`hal.gpio.GpioPanel` / `hal.sim.SimPanel`), Anzeige (`ui.View` → `ui.display.Screen`). `core.notify` enthält Telegram und `sd_notify`. Zahlung simuliert, Journal `data/journal-test.sqlite`.
+- **Klima:** `climate.Climate.tick()` läuft in derselben Schleife (Kühlschrank, Boxheizung, Eier-Sperre, Alarme, Temperaturlog). Fühler liest `hal.w1.W1Thermometers` in einem Thread, weil eine Messung blockiert. Werte und Fühler-IDs unter `climate` in `params.json`.
+- **Der echte PayPal-Client fehlt noch.**
 
 ## Stand
 - M0 (Gerüst) ist erledigt. M1 (Karussell-Prototyp) läuft: Geometrierechner, Karussell-Makro, HAL, Simulator, ESP32-Firmware (noch nicht am Gerät getestet) und Service-CLI.

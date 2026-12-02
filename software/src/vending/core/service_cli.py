@@ -8,6 +8,7 @@ Commands: status | home | goto <sector> | next | present <position> | unlock <le
 Stock (as single commands they need no ESP32 and work while the main program runs):
           stock | fill <positions> egg <laying date> | fill <positions> honey | empty <positions>
           positions: 3 or 0-3, date: 2026-12-01 or 01.12.2026
+          temps [hours] (temperature log, default 24)
 Bench calibration: jog <steps> (raw move, `pos` in status = steps from the home edge) |
           cfg <key> <value> (temporary until the next connect; keep good values in params.json)
 """
@@ -29,7 +30,7 @@ from vending.core.purchase import EGG_MAX_AGE_DAYS
 from vending.hal.esp32 import Esp32Carousel, SerialTransport
 from vending.hal.interfaces import HalError
 
-STOCK_COMMANDS = ("stock", "fill", "empty")
+STOCK_COMMANDS = ("stock", "fill", "empty", "temps")
 
 
 def build(args: argparse.Namespace) -> tuple[MotionService, object]:
@@ -65,8 +66,25 @@ def _laying_date(text: str, today: date) -> date:
     return d
 
 
+def _temps(journal: Journal, hours: float) -> str:
+    rows = journal.climate_since(hours)
+    if not rows:
+        return "no temperature readings"
+    lines = []
+    for name, col in (("air", 1), ("egg", 2), ("box", 3)):
+        values = [r[col] for r in rows if r[col] is not None]
+        lines.append(f"{name:4} min {min(values):5.1f}  max {max(values):5.1f}  "
+                     f"failed {len(rows) - len(values)} of {len(rows)}" if values else f"{name:4} no values")
+    at, air, egg, box, fridge, heater, _ = rows[-1]
+    lines.append(f"last {at} UTC: air {air}, egg {egg}, box {box}, fridge {fridge}, heater {heater}")
+    lines += [f"{r[0]}  {r[6]}" for r in rows if r[6]][-20:]
+    return "\n".join(lines)
+
+
 def run_stock(journal: Journal, cfg: MachineConfig, argv: list[str], today: date | None = None) -> str:
     cmd, *a = argv
+    if cmd == "temps":
+        return _temps(journal, float(a[0]) if a else 24)
     if cmd == "fill":
         if len(a) != (3 if a[1:2] == ["egg"] else 2):
             raise ValueError("usage: fill <positions> egg <laying date> | fill <positions> honey")

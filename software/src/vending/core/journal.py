@@ -6,7 +6,7 @@ import sqlite3
 import uuid
 from collections.abc import Iterable
 from dataclasses import dataclass
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 
 PRODUCTS = ("egg", "honey")
@@ -21,6 +21,9 @@ CREATE TABLE IF NOT EXISTS purchases(
   flap_opened INTEGER NOT NULL DEFAULT 0, created_at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS events(
   id INTEGER PRIMARY KEY, at TEXT NOT NULL, purchase_id INTEGER, kind TEXT NOT NULL, detail TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS climate(
+  id INTEGER PRIMARY KEY, at TEXT NOT NULL, air REAL, egg REAL, box REAL,
+  fridge INTEGER NOT NULL, heater INTEGER NOT NULL, reason TEXT NOT NULL);
 """
 
 
@@ -66,6 +69,19 @@ class Journal:
     def event(self, kind: str, detail: str = "", purchase_id: int | None = None) -> None:
         with self.db:
             self._event(kind, detail, purchase_id)
+
+    # -- temperature log --
+    def climate(self, air: float | None, egg: float | None, box: float | None, fridge: bool, heater: bool,
+                reason: str = "") -> None:
+        with self.db:
+            self.db.execute("INSERT INTO climate(at, air, egg, box, fridge, heater, reason) "
+                            "VALUES(?,?,?,?,?,?,?)", (_now(), air, egg, box, fridge, heater, reason))
+
+    def climate_since(self, hours: float) -> list[tuple]:
+        """(at, air, egg, box, fridge, heater, reason), oldest first."""
+        start = (datetime.now(UTC) - timedelta(hours=hours)).isoformat(timespec="milliseconds")
+        return self.db.execute("SELECT at, air, egg, box, fridge, heater, reason FROM climate WHERE at >= ? "
+                               "ORDER BY id", (start,)).fetchall()
 
     # -- stock --
     def fill(self, position: int, product: str, laid_on: date | None = None) -> None:

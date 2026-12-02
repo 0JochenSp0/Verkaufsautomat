@@ -135,7 +135,7 @@ Markierungen: ⚠️ = Risiko, 🔶 = abweichende Meinung bzw. Empfehlung gegen 
 | Starts pro Stunde | höchstens ≈ 5 | Ergibt sich aus den Mindestzeiten, ein eigener Zähler ist nicht nötig |
 | Anlaufsperre nach Boot oder Stromausfall | 6 min | Bei kurzem Netzausfall ist der Druck noch nicht ausgeglichen |
 | Laufzeitalarm | > 60 min am Stück ohne Erreichen der Ausschaltgrenze | Tür offen, Verflüssiger verdeckt, Kältemittelverlust |
-| Kälte-Alarm | Luft < 9 °C bei Relais aus | Relais klebt. Eier sperren, Meldung an den Betreiber. |
+| Kälte-Alarm | Luft fällt schnell bei Relais aus (bis 2026-12-02: Luft < 9 °C) | Relais klebt. Meldung an den Betreiber, siehe technik.md 4.5. |
 | Fühlerfehler (DS18B20 fehlt, CRC-Fehler, 85 °C bzw. −127 °C) | Relais aus, Eier sperren | Ohne Messwert wird nicht gekühlt |
 | Außentemperatur < +10 °C | kein Start | Außerhalb der Klimaklasse. Der Innenraum braucht dann ohnehin kaum Kühlung. |
 

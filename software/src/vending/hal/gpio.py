@@ -1,4 +1,4 @@
-"""Buttons and LEDs on the Pi GPIOs (electronics/pinout.md), through libgpiod."""
+"""Buttons, LEDs and relays on the Pi GPIOs (electronics/pinout.md), through libgpiod."""
 
 from __future__ import annotations
 
@@ -10,6 +10,7 @@ from gpiod.line import Bias, Direction, Edge, Value
 CHIP = "/dev/gpiochip0"
 BUTTONS = {5: "egg", 6: "honey", 13: "cancel"}
 LEDS = {"egg": (12, 16), "honey": (20, 21)}         # green, red
+RELAYS = {"fridge": 17, "heater": 22}
 
 
 class GpioPanel:
@@ -36,4 +37,21 @@ class GpioPanel:
         for product in LEDS:
             self.led(product, False, False)
         self._in.release()
+        self._out.release()
+
+
+class GpioRelays:
+    """Fridge relay and heater of the electronics box, both off without power."""
+
+    def __init__(self) -> None:
+        self._out = gpiod.request_lines(CHIP, consumer="vending", config={
+            tuple(RELAYS.values()): gpiod.LineSettings(
+                direction=Direction.OUTPUT, output_value=Value.INACTIVE)})
+
+    def set(self, name: str, on: bool) -> None:
+        self._out.set_value(RELAYS[name], Value(int(on)))
+
+    def close(self) -> None:
+        for name in RELAYS:
+            self.set(name, False)
         self._out.release()

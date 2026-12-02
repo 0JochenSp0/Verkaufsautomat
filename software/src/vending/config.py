@@ -22,6 +22,29 @@ except ImportError:  # pragma: no cover - depends on PYTHONPATH
 
 
 @dataclass(frozen=True)
+class ClimateConfig:
+    """Section "climate" of params.json, meaning of the values: docs/technik.md 4.5."""
+    probe_ids: dict[str, str]
+    fridge_on_c: float
+    fridge_off_c: float
+    min_on_s: int
+    min_off_s: int
+    max_on_s: int
+    egg_min_c: float
+    egg_max_c: float
+    egg_delay_s: int
+    cold_settle_s: int
+    cold_window_s: int
+    cold_drop_k: float
+    heater_on_c: float
+    heater_above_air_k: float
+
+    def __post_init__(self) -> None:
+        if not self.egg_min_c < self.fridge_off_c < self.fridge_on_c < self.egg_max_c:
+            raise ValueError("climate: need egg_min_c < fridge_off_c < fridge_on_c < egg_max_c")
+
+
+@dataclass(frozen=True)
 class MachineConfig:
     levels: int
     sectors_per_level: int
@@ -41,6 +64,7 @@ class MachineConfig:
     tmc_sgthrs: int
     prices_cents: dict[str, int]       # per product: egg, honey
     honey_g: int                       # net weight, for the price per kg
+    climate: ClimateConfig
 
     @property
     def positions(self) -> int:
@@ -100,4 +124,5 @@ def load(path: str | Path = DEFAULT_PARAMS) -> MachineConfig:
         prices_cents={"egg": p["products"]["egg_box"]["price_cents"],
                       "honey": p["products"]["honey_jar"]["price_cents"]},
         honey_g=p["products"]["honey_jar"]["net_weight_g"],
+        climate=ClimateConfig(**{k: v for k, v in p["climate"].items() if not k.startswith("_")}),
     )
